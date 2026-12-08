@@ -31,7 +31,7 @@ func Spec(version, commit string) componentsdk.CollectorSpec {
 		Name:         "google-cloud",
 		Version:      version,
 		Commit:       commit,
-		Description:  "Collects how a list of Google Cloud projects expose storage, databases and networks, who holds roles on them, and which service accounts and API keys can reach them",
+		Description:  "Collects how a list of Google Cloud projects expose storage, databases and networks, who holds and changed roles on them, which service accounts and API keys can reach them, their open Security Command Center findings, and how their audit logs are kept and alerted on",
 		Timeout:      15 * time.Minute,
 		Schemas:      map[string][]byte{artifactPath: schema.Artifact},
 		Methods:      schema.Methods(),

@@ -31,12 +31,22 @@ type Config struct {
 	// ParallelReads is how many reads run at once, across the projects and
 	// their service accounts. At 1 they run one after another, in order.
 	ParallelReads int
+	// EventsDays is how many days back the role changes are read from the
+	// Admin Activity audit logs.
+	EventsDays int
 }
 
 // defaultParallelReads keeps a 500-project organization inside the run's
 // 15-minute budget and inside Google's per-minute quotas, which all of the
 // collector's calls count against.
 const defaultParallelReads = 8
+
+// defaultEventsDays is the role changes' window. Google keeps Admin Activity
+// logs for 400 days, the longest window.
+const (
+	defaultEventsDays = 90
+	maxEventsDays     = 400
+)
 
 // ParseConfig reads Config from the collector's config. The SDK has already
 // checked the config against docs/schema/config.json, so a config that
@@ -72,21 +82,35 @@ func ParseConfig(raw map[string]any) (Config, error) {
 	default:
 		return Config{}, errors.New("auth_mode must be oidc or access_token")
 	}
-	cfg.ParallelReads = defaultParallelReads
-	if v, ok := raw["parallel_reads"]; ok {
-		var n float64
-		switch v := v.(type) {
-		case float64:
-			n = v
-		case int:
-			n = float64(v)
-		default:
-			n = -1
-		}
-		if n != float64(int(n)) || n < 1 || n > 32 {
-			return Config{}, errors.New("parallel_reads must be a whole number from 1 to 32")
-		}
-		cfg.ParallelReads = int(n)
+	var err error
+	if cfg.ParallelReads, err = wholeNumber(raw, "parallel_reads", defaultParallelReads, 1, 32); err != nil {
+		return Config{}, err
+	}
+	if cfg.EventsDays, err = wholeNumber(raw, "events_days", defaultEventsDays, 1, maxEventsDays); err != nil {
+		return Config{}, err
 	}
 	return cfg, nil
+}
+
+// wholeNumber reads the config key as a whole number from lowest to
+// highest, or def when it is not set. JSON gives numbers as float64, and a
+// config built in Go as int.
+func wholeNumber(raw map[string]any, key string, def, lowest, highest int) (int, error) {
+	v, ok := raw[key]
+	if !ok {
+		return def, nil
+	}
+	var n float64
+	switch v := v.(type) {
+	case float64:
+		n = v
+	case int:
+		n = float64(v)
+	default:
+		n = -1
+	}
+	if n != float64(int(n)) || n < float64(lowest) || n > float64(highest) {
+		return 0, fmt.Errorf("%s must be a whole number from %d to %d", key, lowest, highest)
+	}
+	return int(n), nil
 }

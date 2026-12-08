@@ -1,4 +1,4 @@
-epack-collector-google-cloud collects evidence of how a set of Google Cloud projects is secured. For each project you list, it covers audit logging, Cloud Storage buckets, firewalls, Cloud SQL instances, threat detection, who holds a role, and the service accounts and API keys in the project.
+epack-collector-google-cloud collects evidence of how a set of Google Cloud projects is secured. For each project you list, it covers audit logging and how long the logs are kept, Cloud Storage buckets, firewalls, Cloud SQL instances, threat detection and open Security Command Center findings, alerting, who holds a role and who granted or removed one, and the service accounts and API keys in the project.
 
 ## What it collects
 
@@ -16,6 +16,12 @@ The collector signs in as a read-only service account and reads Google Cloud's A
 - The project's log sinks: how many there are besides the `_Required` and `_Default` sinks Google creates, and for each one the kind of place it sends logs to, whether it is turned off, and whether a filter limits it to some log entries. The collector reads sinks only at the `audit` level and above.
 
 Google writes Admin Activity audit logs for every project in every region, and they cannot be turned off. The cloud-posture file reports them as on without a read.
+
+The collector also reads the project's log buckets:
+
+- Whether audit logs are locked. Google keeps the Admin Activity logs in the `_Required` bucket for 400 days and reports that bucket as locked, so no one can shorten their retention or delete them. If Google ever listed `_Required` as not locked, the value would be left out, since a sink could keep the logs in a locked destination and the collector reads no sink filter.
+- How many days `_Required` and `_Default` keep logs. `_Default` holds the Data Access audit logs and every log not in `_Required`.
+- At the `audit` level, each log bucket with its retention and whether it is locked, and for each sink how long its destination keeps logs and whether that is locked: a log bucket in the project, or a Cloud Storage bucket in the project with a retention policy. A destination in another project is not read.
 
 ### Cloud Storage
 
@@ -47,6 +53,28 @@ An instance with a public IPv4 address counts as reachable from the internet eve
 
 Event Threat Detection's effective state for each project, from Security Command Center. A project without Security Command Center reports it as disabled.
 
+### Open findings
+
+The open findings Security Command Center reports for each project, from every source: active and not muted. The collector counts them by Google's severity and by class, threats, posture findings (vulnerabilities, misconfigurations and posture violations), or other, and reports whether any critical finding has been open more than 30 days or any high one more than 90, the thresholds epack's vuln-scanning schema uses. At the `audit` level it adds a row for each finding with its category, severity, class, the time it was created and the resource it is about. It never reads a finding's access details, which can name people and addresses.
+
+A project where neither Security Command Center's Standard nor Premium tier is on has its findings left out with `not_licensed`, since an empty list there would prove nothing.
+
+### Alerting
+
+- Whether an alert reaches a person: an enabled alert policy that sends to an enabled notification channel that is verified or needs no verification. Pub/Sub delivers to a program, so it never counts.
+- Whether one of those alerts watches IAM changes: its log-match condition, or the log-based metric its threshold reads, filters on `SetIamPolicy` entries.
+- Whether a security contact is set: an Essential Contacts entry for the Security or All category, valid, on the project, a folder above it, or the organization.
+
+At the `audit` level the collector adds the counts behind each, enabled notification channels by type, channels waiting for verification, and a row for each alert policy by its ID. It never reads a channel's labels, which hold email addresses, phone numbers, webhook URLs and tokens, or a policy's display name, documentation or filters. An alert policy kept in a separate monitoring project is seen only when that project is in `project_ids`.
+
+### Role changes
+
+The roles granted and removed in the last `events_days` days, 90 by default, from the Admin Activity audit logs. Each binding a successful call added or removed is one change, so a call that grants a role to three people makes three. A call that failed changed nothing and isn't counted. Changes count where they were made: on the project and its buckets for each project, and on the folders and organization above the projects once, under `organization`. A grant is an admin grant when the role makes an admin, as the role reads today; a grant on a bucket never does. Changes to custom roles are counted apart.
+
+The collector reports whether any role changed in the window. At the `audit` level it adds the counts of grants, removals, admin grants and custom role changes, and a row for each change with its time, what it was made on, the action, the role, and the kind of member. At the `internal` level each row adds the member and the account that made the change.
+
+Google doesn't record which audit log types an audit config change turned on or off in the change's log entry, so those changes aren't counted. A project with more than 10,000 role change entries in the window has its role changes left out with `too_large`.
+
 ### Who holds a role
 
 For each project, and in total across the readable projects, the collector counts the people who hold a role and the admins among them.
@@ -68,12 +96,14 @@ The collector reads each project's enabled service accounts with their user-mana
 ## What it never collects
 
 - Key material, API key strings, and access or OIDC tokens.
-- Object names or contents, and log entries.
-- Log sink filters, which can name people.
+- Object names or contents, and log entries other than the Admin Activity entries that change a role. From those it keeps only the time, the resource, the method, whether the call failed, the bindings changed, and the caller's email address. It never keeps caller IP addresses or the request and response bodies.
+- Log sink filters, which can name people, and alert policy filters, display names and documentation.
+- Notification channel labels, which hold email addresses, phone numbers, webhook URLs and tokens, and Essential Contacts email addresses.
+- A finding's access details.
 - IAM condition expressions.
 - Cloud SQL users and passwords.
 
-People's email addresses are collected only at the `internal` level, in member rows. Project IDs and numbers, the organization ID, folder IDs, and the names of buckets, firewall rules, policies, instances, service accounts and API keys are collected from the `audit` level.
+People's email addresses are collected only at the `internal` level, in member rows and role change rows. Project IDs and numbers, the organization ID, folder IDs, and the names of buckets, firewall rules, policies, instances, service accounts and API keys are collected from the `audit` level.
 
 ## Access posture
 
@@ -102,6 +132,8 @@ Some things can't be judged, such as a firewall rule for a protocol the collecto
 - Write access, for an API key restricted to chosen APIs. Whether it can write depends on each API.
 - The member values, when a role is granted to a whole domain (`domain:`) or to a workforce identity pool. The collector can't list the people in them.
 - Whether a member is external, when the organization's primary domain is not known, as when the projects sit in no organization or in more than one.
+- Whether an alert watches IAM changes, when its filter names `SetIamPolicy` other than in a `protoPayload.methodName` comparison among terms joined by AND, such as inside an OR. An alert condition written as an MQL, PromQL or SQL query is judged both ways too.
+- Finding counts by severity or class, and the overdue values, when Google gives a finding no severity, class or creation time it documents.
 
 The collector also has these limits:
 

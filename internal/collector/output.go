@@ -22,8 +22,9 @@ type Output struct {
 
 // Organization is the organization the configured projects sit in.
 type Organization struct {
-	ID     string `json:"id,omitempty"`
-	Domain string `json:"domain,omitempty"`
+	ID          string       `json:"id,omitempty"`
+	Domain      string       `json:"domain,omitempty"`
+	RoleChanges *RoleChanges `json:"role_changes,omitempty"`
 }
 
 // organization is the organization value: left out when unset, null when
@@ -48,6 +49,9 @@ type Project struct {
 	Network         *ProjectNetwork         `json:"network,omitempty"`
 	Database        *ProjectDatabase        `json:"database,omitempty"`
 	ThreatDetection *ProjectThreatDetection `json:"threat_detection,omitempty"`
+	RoleChanges     *RoleChanges            `json:"role_changes,omitempty"`
+	Findings        *ProjectFindings        `json:"findings,omitempty"`
+	Alerting        *ProjectAlerting        `json:"alerting,omitempty"`
 	Access          *AccessSummary          `json:"access,omitempty"`
 	Credentials     *CredentialSummary      `json:"credentials,omitempty"`
 	Buckets         []Bucket                `json:"buckets,omitzero"`
@@ -57,18 +61,28 @@ type Project struct {
 // ProjectLogging is what the project's audit configuration turns on, and
 // where its logs are routed.
 type ProjectLogging struct {
-	DataAccessAllServices *bool  `json:"data_access_all_services,omitempty"`
-	SinkCount             *int   `json:"sink_count,omitempty"`
-	Sinks                 []Sink `json:"sinks,omitzero"`
+	DataAccessAllServices *bool       `json:"data_access_all_services,omitempty"`
+	AuditLogsLocked       *bool       `json:"audit_logs_locked,omitempty"`
+	RequiredRetentionDays *int        `json:"required_retention_days,omitempty"`
+	DefaultRetentionDays  *int        `json:"default_retention_days,omitempty"`
+	SinkCount             *int        `json:"sink_count,omitempty"`
+	Sinks                 []Sink      `json:"sinks,omitzero"`
+	LogBuckets            []LogBucket `json:"log_buckets,omitzero"`
 }
 
 // Sink is one of the project's log sinks.
 type Sink struct {
-	Name            string `json:"name"`
-	BuiltIn         bool   `json:"built_in"`
-	DestinationKind string `json:"destination_kind"`
-	Disabled        bool   `json:"disabled"`
-	Filtered        bool   `json:"filtered"`
+	Name                     string   `json:"name"`
+	BuiltIn                  bool     `json:"built_in"`
+	DestinationKind          string   `json:"destination_kind"`
+	Disabled                 bool     `json:"disabled"`
+	Filtered                 bool     `json:"filtered"`
+	DestinationRetentionDays nullInt  `json:"destination_retention_days,omitzero"`
+	DestinationLocked        nullBool `json:"destination_locked,omitzero"`
+
+	// dest is the sink's destination, which only the retention and lock
+	// are written from.
+	dest string
 }
 
 // ProjectStorage is how the project's Cloud Storage buckets are exposed.
@@ -236,3 +250,25 @@ type pct struct {
 func (p pct) IsZero() bool { return !p.Read }
 
 func (p pct) MarshalJSON() ([]byte, error) { return json.Marshal(p.Value) }
+
+// nullInt is a number that is null when there is nothing to count from, and
+// left out when it was not read.
+type nullInt struct {
+	read  bool
+	value *int
+}
+
+func (n nullInt) IsZero() bool { return !n.read }
+
+func (n nullInt) MarshalJSON() ([]byte, error) { return json.Marshal(n.value) }
+
+// nullBool is a true-or-false value that is null when it doesn't apply, and
+// left out when it was not read.
+type nullBool struct {
+	read  bool
+	value *bool
+}
+
+func (n nullBool) IsZero() bool { return !n.read }
+
+func (n nullBool) MarshalJSON() ([]byte, error) { return json.Marshal(n.value) }

@@ -20,6 +20,7 @@ var recordScrubPatterns = []collectortest.ScrubPattern{
 	{Pattern: googleAccountID, Replace: "users/100000000000000000001"},
 	{Pattern: serviceAccountID, Replace: `"$1": "100000000000000000002"`},
 	{Pattern: serviceAccountKeyID, Replace: "/keys/" + fakeKeyID},
+	{Pattern: callerUserAgent, Replace: `"callerSuppliedUserAgent": "scrubbed"`},
 }
 
 // fakeKeyID stands in for a service account key's ID.
@@ -35,8 +36,11 @@ var (
 	// collector reads.
 	serviceAccountID    = regexp.MustCompile(`"(uniqueId|oauth2ClientId)"\s*:\s*"[0-9]{15,}"`)
 	serviceAccountKeyID = regexp.MustCompile(`/keys/[0-9a-f]{40}`)
-	recordedEmail       = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`)
-	fakeEmail           = regexp.MustCompile(`@(example\.(com|net)|(epack-sbx-[a-z]+\.)?iam\.gserviceaccount\.com|[a-z-]+\.iam\.gserviceaccount\.com|developer\.gserviceaccount\.com|gcp-sa-[a-z-]+\.iam\.gserviceaccount\.com)$`)
+	// callerUserAgent is the client an audit log entry's caller used, which
+	// names the browser and operating system of a console session.
+	callerUserAgent = regexp.MustCompile(`"callerSuppliedUserAgent"\s*:\s*"(?:[^"\\]|\\.)*"`)
+	recordedEmail   = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`)
+	fakeEmail       = regexp.MustCompile(`@(example\.(com|net)|(epack-sbx-[a-z]+\.)?iam\.gserviceaccount\.com|[a-z-]+\.iam\.gserviceaccount\.com|developer\.gserviceaccount\.com|gcp-sa-[a-z-]+\.iam\.gserviceaccount\.com)$`)
 )
 
 func TestRecordScrubPatterns(t *testing.T) {

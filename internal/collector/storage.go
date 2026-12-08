@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/netip"
 	"slices"
+	"strconv"
 
 	"github.com/locktivity/epack/componentsdk"
 
@@ -28,7 +29,37 @@ type bucketAnswer struct {
 	Encryption *struct {
 		DefaultKMSKeyName string `json:"defaultKmsKeyName"`
 	} `json:"encryption"`
-	IPFilter *ipFilter `json:"ipFilter"`
+	IPFilter        *ipFilter `json:"ipFilter"`
+	RetentionPolicy *struct {
+		RetentionPeriod string `json:"retentionPeriod"`
+		IsLocked        *bool  `json:"isLocked"`
+	} `json:"retentionPolicy"`
+
+	// retentionDays and retentionLocked are the retention policy as the
+	// collector reads it, or retentionErr why it could not, tied to the
+	// call. A bucket with no policy keeps objects 0 days, unlocked.
+	retentionDays   int
+	retentionLocked bool
+	retentionErr    error
+}
+
+// readRetention reads the bucket's retention policy. Google writes its
+// period as a string of seconds. No recording shows how it writes an
+// unlocked policy, so one with no isLocked is left unread.
+func (b *bucketAnswer) readRetention(tie func(error) error) {
+	p := b.RetentionPolicy
+	if p == nil {
+		return
+	}
+	seconds, err := strconv.ParseInt(p.RetentionPeriod, 10, 64)
+	switch {
+	case err != nil || seconds < 0:
+		b.retentionErr = tie(errors.New("holds a bucket whose retentionPeriod is not a number of seconds"))
+	case p.IsLocked == nil:
+		b.retentionErr = tie(googlecloud.Unreadable{Problem: "holds a bucket whose retention policy doesn't say whether it is locked"})
+	default:
+		b.retentionDays, b.retentionLocked = int(seconds/86400), *p.IsLocked
+	}
 }
 
 type ipFilter struct {
@@ -174,7 +205,7 @@ func readStorage(ctx context.Context, client *googlecloud.Client, perims *perime
 	}
 
 	var answers []bucketAnswer
-	out.listErr = client.List(ctx, googlecloud.OpListBuckets, googlecloud.BucketsURL(project.id), "items", func(raw json.RawMessage) error {
+	out.listErr = client.ListTying(ctx, googlecloud.OpListBuckets, googlecloud.BucketsURL(project.id), "items", func(raw json.RawMessage, tie func(error) error) error {
 		var b bucketAnswer
 		if err := json.Unmarshal(raw, &b); err != nil {
 			return errors.New("holds a bucket that is not an object")
@@ -182,9 +213,10 @@ func readStorage(ctx context.Context, client *googlecloud.Client, perims *perime
 		if err := b.check(); err != nil {
 			return err
 		}
+		b.readRetention(tie)
 		answers = append(answers, b)
 		return nil
-	})
+	}, nil)
 	if out.listErr != nil {
 		return out
 	}

@@ -475,6 +475,16 @@
       "network_access": "public_endpoint",
       "case": "terraform/storage.tf. Public access prevention inherited from the organization's policy, which enforces it.",
       "public_access_prevention": "inherited"
+    },
+    "main/log-archive": {
+      "cloud_account": "main",
+      "key_source": "google_default",
+      "anonymous_access": false,
+      "network_access": "public_endpoint",
+      "case": "terraform/storage.tf and terraform/logging.tf. The destination of main's audit-archive sink. Public access prevention enforced, and a 1-day retention policy, locked, so Cloud Storage keeps every object a day and no one can shorten that. Objects are deleted after 2 days.",
+      "public_access_prevention": "enforced",
+      "retention_days": 1,
+      "retention_locked": true
     }
   },
   "cloud": {
@@ -521,6 +531,89 @@
             "destination_bucket": "main/inherited-private",
             "disabled": true,
             "case": "terraform/logging.tf. A sink to a Cloud Storage bucket, turned off and with no filter, so it routes nothing and costs nothing. It is main's one sink besides _Required and _Default: sink_count 1, a disabled row, and an unfiltered one."
+          },
+          "audit-to-locked": {
+            "destination_log_bucket": "audit-locked",
+            "disabled": false,
+            "audit_logs_only": true,
+            "case": "terraform/logging.tf. Routes main's audit logs to the locked audit-locked log bucket. Filtered, so the collector writes it as filtered and its destination as kept 60 days and locked."
+          },
+          "audit-archive": {
+            "destination_bucket": "main/log-archive",
+            "disabled": false,
+            "audit_logs_only": true,
+            "case": "terraform/logging.tf. Routes main's audit logs to the log-archive Cloud Storage bucket, whose 1-day retention policy is locked."
+          }
+        },
+        "log_buckets": {
+          "audit-locked": {
+            "retention_days": 60,
+            "locked": true,
+            "case": "terraform/logging.tf. A log bucket kept 60 days and locked, which the audit-to-locked sink fills. Once locked, its retention can't change and it can be deleted only when empty."
+          },
+          "audit-unlocked": {
+            "retention_days": 45,
+            "locked": false,
+            "case": "terraform/logging.tf. A log bucket kept 45 days and not locked, which no sink fills."
+          }
+        },
+        "alerting": {
+          "channels": {
+            "mailbox": {
+              "type": "email",
+              "enabled": true,
+              "case": "terraform/alerting.tf. An email channel to the shared sandbox mailbox. Email channels need no verification."
+            }
+          },
+          "log_metrics": {
+            "iam-policy-changes": {
+              "method": "SetIamPolicy",
+              "case": "terraform/alerting.tf. Counts SetIamPolicy entries on main, leaving out the seed identity's nightly change, so the alerts below don't fire every night."
+            }
+          },
+          "policies": {
+            "iam-change-log": {
+              "enabled": true,
+              "condition": "log_match",
+              "method": "SetIamPolicy",
+              "channels": [
+                "mailbox"
+              ],
+              "case": "terraform/alerting.tf. An enabled log-match alert on SetIamPolicy that emails the mailbox: it reaches a person and watches IAM changes."
+            },
+            "iam-change-metric": {
+              "enabled": true,
+              "condition": "metric_threshold",
+              "log_metric": "iam-policy-changes",
+              "channels": [
+                "mailbox"
+              ],
+              "case": "terraform/alerting.tf. An enabled threshold alert on the iam-policy-changes log-based metric that emails the mailbox: it reaches a person and watches IAM changes through the metric."
+            },
+            "key-created-off": {
+              "enabled": false,
+              "condition": "log_match",
+              "method": "google.iam.admin.v1.CreateServiceAccountKey",
+              "channels": [
+                "mailbox"
+              ],
+              "case": "terraform/alerting.tf. A disabled log-match alert on service account key creation: counted as a policy, never as reaching a person."
+            }
+          }
+        },
+        "essential_contacts": {
+          "security": {
+            "categories": [
+              "SECURITY"
+            ],
+            "case": "terraform/alerting.tf. The shared sandbox mailbox as main's Security contact in Essential Contacts. secured has none, and neither has the folder or the organization."
+          }
+        },
+        "role_changes": {
+          "viewer-editor": {
+            "member": "viewer",
+            "role": "roles/editor",
+            "case": "seed/before-collect.sh grants viewer Editor on main and removes it before each run, as epack-sandbox-seed, whose role on main may change only Editor grants (terraform/identities.tf). Each run adds one grant of an admin role and one removal on main."
           }
         }
       },
@@ -762,13 +855,19 @@
       "compute.firewallPolicies.list",
       "compute.firewalls.list",
       "compute.regionFirewallPolicies.list",
+      "essentialcontacts.contacts.list",
       "iam.roles.get",
       "iam.serviceAccountKeys.list",
       "iam.serviceAccounts.list",
+      "logging.buckets.list",
+      "logging.logMetrics.list",
       "logging.sinks.list",
+      "monitoring.alertPolicies.list",
+      "monitoring.notificationChannels.list",
       "orgpolicy.policy.get",
       "resourcemanager.projects.get",
       "resourcemanager.projects.getIamPolicy",
+      "securitycenter.findings.list",
       "securitycentermanagement.securityCenterServices.get",
       "storage.buckets.exemptFromIpFilter",
       "storage.buckets.get",
@@ -778,10 +877,16 @@
     "organization": [
       "accesscontextmanager.policies.list",
       "accesscontextmanager.servicePerimeters.list",
+      "essentialcontacts.contacts.list",
       "iam.roles.get",
       "resourcemanager.folders.getIamPolicy",
       "resourcemanager.organizations.get",
       "resourcemanager.organizations.getIamPolicy"
-    ]
+    ],
+    "audit_log_view": {
+      "role": "roles/logging.viewAccessor",
+      "case": "terraform/identities.tf. Granted on main and secured, and on the organization for the folder and organization, each with a condition that limits it to the _Required bucket's _AllLogs view, so the collector reads the Admin Activity logs and no application log."
+    }
   }
 }
+

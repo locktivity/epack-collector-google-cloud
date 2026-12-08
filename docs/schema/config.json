@@ -40,7 +40,13 @@
       "minimum": 1,
       "maximum": 32,
       "default": 8,
-      "description": "How many reads run at once, across the projects and their service accounts. The default, 8, keeps a 500-project organization inside the run's budget and Google's per-minute quotas. At 1 the reads run one after another."
+      "description": "How many reads run at once, across the projects and their service accounts. The default, 8, keeps a 500-project organization inside the run's budget and Google's per-minute quotas. At 1 the reads run one after another."    },
+    "events_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 400,
+      "default": 90,
+      "description": "How many days back to read role changes from the Admin Activity audit logs. Google keeps those logs for 400 days."
     }
   }
 }

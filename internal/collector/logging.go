@@ -103,6 +103,7 @@ func readSinks(ctx context.Context, client *googlecloud.Client, project string) 
 			DestinationKind: destinationKind(s.Destination),
 			Disabled:        s.Disabled,
 			Filtered:        strings.TrimSpace(s.Filter) != "",
+			dest:            s.Destination,
 		})
 		return nil
 	}

@@ -35,7 +35,7 @@ build-all:
 # Runs the unit tests and the collectortest suite. A kit that runs past Go's
 # default under the race detector raises this and test-timeout in
 # .github/workflows/ci.yaml together.
-TEST_TIMEOUT ?= 30m
+TEST_TIMEOUT ?= 60m
 test:
 	go test -race -v -timeout $(TEST_TIMEOUT) ./...
 

@@ -5,7 +5,7 @@ From a GitHub Actions job, the default `trust` level collects flags and percenta
 ```yaml
 collectors:
   google-cloud:
-    source: locktivity/epack-collector-google-cloud@^0.1
+    source: locktivity/epack-collector-google-cloud@^0.2
     config:
       auth_mode: oidc
       workload_identity_provider: projects/123456789012/locations/global/workloadIdentityPools/github/providers/github
@@ -22,12 +22,12 @@ The job needs the `id-token: write` permission (see [configuration.md](configura
 
 ## With inventories
 
-The `audit` level adds project IDs, the count behind each percentage, and a row for each bucket, firewall rule, Cloud SQL instance, service account and other resource:
+The `audit` level adds project IDs, the count behind each percentage and flag, and a row for each bucket, firewall rule, Cloud SQL instance, service account, open finding, alert policy, role change and other resource:
 
 ```yaml
 collectors:
   google-cloud:
-    source: locktivity/epack-collector-google-cloud@^0.1
+    source: locktivity/epack-collector-google-cloud@^0.2
     config:
       auth_mode: oidc
       workload_identity_provider: projects/123456789012/locations/global/workloadIdentityPools/github/providers/github
@@ -48,7 +48,7 @@ With `access_token`, the collector uses a token you hold for the service account
 ```yaml
 collectors:
   google-cloud:
-    source: locktivity/epack-collector-google-cloud@^0.1
+    source: locktivity/epack-collector-google-cloud@^0.2
     config:
       auth_mode: access_token
       project_ids:
@@ -64,7 +64,7 @@ Reads run eight at a time by default. If gaps say `rate_limited`, run fewer at o
 ```yaml
 collectors:
   google-cloud:
-    source: locktivity/epack-collector-google-cloud@^0.1
+    source: locktivity/epack-collector-google-cloud@^0.2
     config:
       auth_mode: oidc
       workload_identity_provider: projects/123456789012/locations/global/workloadIdentityPools/github/providers/github
@@ -86,7 +86,10 @@ For three projects, the third of which the service account holds no role on, `ar
 {
   "schema_version": "1.0.0",
   "collected_at": "2026-12-07T22:56:03Z",
-  "organization": {"domain": "example.com"},
+  "organization": {
+    "domain": "example.com",
+    "role_changes": {"window_days": 90, "changes_present": true}
+  },
   "access": {
     "members_present": true,
     "external_members_present": true,
@@ -102,13 +105,13 @@ For three projects, the third of which the service account holds no role on, `ar
   "projects": [
     {
       "readable": true,
-      "logging": {"data_access_all_services": false},
+      "logging": {"data_access_all_services": false, "audit_logs_locked": true},
       "storage": {
         "buckets_present": true,
-        "public_access_blocked_pct": 50,
-        "network_restricted_pct": 25,
+        "public_access_blocked_pct": 60,
+        "network_restricted_pct": 20,
         "uniform_access_pct": 100,
-        "customer_managed_key_pct": 25,
+        "customer_managed_key_pct": 20,
         "public_grant_present": true,
         "policy_enforces_public_access_prevention": false,
         "perimeter_restricts_storage": false
@@ -126,6 +129,18 @@ For three projects, the third of which the service account holds no role on, `ar
         "backup_retention_days_min": 3
       },
       "threat_detection": {"state": "ENABLED", "enabled": true},
+      "role_changes": {"window_days": 90, "changes_present": true},
+      "findings": {
+        "open_present": true,
+        "open_critical_present": false,
+        "open_high_present": true,
+        "overdue_present": false
+      },
+      "alerting": {
+        "alert_reaches_person_present": true,
+        "iam_change_alert_present": true,
+        "security_contact_present": true
+      },
       "access": {
         "members_present": true,
         "external_members_present": true,
@@ -141,7 +156,7 @@ For three projects, the third of which the service account holds no role on, `ar
     },
     {
       "readable": true,
-      "logging": {"data_access_all_services": true},
+      "logging": {"data_access_all_services": true, "audit_logs_locked": true},
       "storage": {
         "buckets_present": true,
         "public_access_blocked_pct": 100,
@@ -165,6 +180,12 @@ For three projects, the third of which the service account holds no role on, `ar
         "backup_retention_days_min": null
       },
       "threat_detection": {"state": "DISABLED", "enabled": false},
+      "role_changes": {"window_days": 90, "changes_present": true},
+      "alerting": {
+        "alert_reaches_person_present": false,
+        "iam_change_alert_present": false,
+        "security_contact_present": false
+      },
       "access": {
         "members_present": true,
         "external_members_present": false,
@@ -184,7 +205,7 @@ For three projects, the third of which the service account holds no role on, `ar
 }
 ```
 
-The second project has Compute Engine turned off and no Cloud SQL instances, so its percentages over firewalls and instances are null. The third project is left out of the totals.
+The second project has Compute Engine turned off and no Cloud SQL instances, so its percentages over firewalls and instances are null. It has no Security Command Center, so its findings are left out. The third project is left out of the totals.
 
 `artifacts/google-cloud.access-posture.json` has the members, admins and credentials in the normalized form:
 
@@ -229,6 +250,21 @@ The second project has Compute Engine turned off and no Cloud SQL instances, so 
   "owner": "publisher",
   "unmeasured": 1,
   "detail": "an API key is limited to chosen APIs, and whether they let it write depends on each API"
+}
+```
+
+The second project's findings are left out because Security Command Center isn't on there:
+
+```json
+{
+  "path": "artifacts/google-cloud.details.json",
+  "pointer": "/projects/1/findings",
+  "status": "not_collected",
+  "code": "not_licensed",
+  "owner": "nobody",
+  "vendor_code": "INVALID_ARGUMENT",
+  "operation": "google-cloud.findings.list",
+  "fix": "Turn on Security Command Center's Standard or Premium tier for the project or its organization"
 }
 ```
 
