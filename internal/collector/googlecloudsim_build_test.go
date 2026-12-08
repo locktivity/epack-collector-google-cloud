@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -58,6 +59,9 @@ func newGoogleCloudSim(r *roster.Roster, now time.Time, rec *simulate.Recorded, 
 	for _, res := range recorded {
 		if !slices.Contains(simBuilt, res.Operation) {
 			s.out = append(s.out, res)
+			if res.Operation == googlecloud.OpListAuditLogEntries {
+				s.grantedRoles(res.Body)
+			}
 			continue
 		}
 		s.recorded[strings.TrimSuffix(res.URL, "?")] = res
@@ -72,6 +76,46 @@ func newGoogleCloudSim(r *roster.Roster, now time.Time, rec *simulate.Recorded, 
 	s.groups()
 	s.rolePermissions()
 	return s.out
+}
+
+// grantedRoles adds the roles a recorded page of Admin Activity entries
+// grants on a project, folder or organization, which the collector reads to
+// judge each grant. The roster holds no role changes, so the entries are
+// replayed as recorded.
+func (s *sim) grantedRoles(body string) {
+	var page struct {
+		Entries []struct {
+			Resource struct {
+				Type string `json:"type"`
+			} `json:"resource"`
+			Payload struct {
+				Status struct {
+					Code int `json:"code"`
+				} `json:"status"`
+				ServiceData struct {
+					PolicyDelta struct {
+						BindingDeltas []struct {
+							Action string `json:"action"`
+							Role   string `json:"role"`
+						} `json:"bindingDeltas"`
+					} `json:"policyDelta"`
+				} `json:"serviceData"`
+			} `json:"protoPayload"`
+		} `json:"entries"`
+	}
+	if json.Unmarshal([]byte(body), &page) != nil {
+		return
+	}
+	for _, e := range page.Entries {
+		if e.Payload.Status.Code != 0 || e.Resource.Type == "gcs_bucket" {
+			continue
+		}
+		for _, d := range e.Payload.ServiceData.PolicyDelta.BindingDeltas {
+			if d.Action == "ADD" {
+				s.roles[d.Role] = true
+			}
+		}
+	}
 }
 
 // simID is a stable ID in hex, for names Google makes.
@@ -380,6 +424,23 @@ func (s *sim) buckets(p roster.CloudAccount) {
 			simulate.Set(item, "encryption", map[string]any{"defaultKmsKeyName": "projects/" + p.ID + "/locations/us-central1/keyRings/sim/cryptoKeys/storage"})
 		} else {
 			simulate.Drop(item, "encryption")
+		}
+		var retentionDays int
+		var retentionLocked bool
+		simulate.Extra(b.Extra, "retention_days", &retentionDays)
+		simulate.Extra(b.Extra, "retention_locked", &retentionLocked)
+		if retentionDays > 0 {
+			policy := map[string]any{"retentionPeriod": strconv.Itoa(retentionDays * 86400), "effectiveTime": "2026-12-08T15:55:53.817Z"}
+			if retentionLocked {
+				policy["isLocked"] = true
+			}
+			simulate.Set(item, "retentionPolicy", policy)
+			simulate.Set(item, "lifecycle", map[string]any{"rule": []any{map[string]any{
+				"action": map[string]any{"type": "Delete"}, "condition": map[string]any{"age": retentionDays + 1},
+			}}})
+		} else {
+			simulate.Drop(item, "retentionPolicy")
+			simulate.Drop(item, "lifecycle")
 		}
 		if filtered {
 			simulate.Set(item, "ipFilter/mode", "Enabled")

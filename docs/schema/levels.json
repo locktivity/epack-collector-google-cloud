@@ -1,17 +1,17 @@
 {
   "trust": {
     "question": "Do they pass?",
-    "summary": "Flags and percentages for each project in the order of project_ids, and member and credential values in total: Data Access audit logs, bucket exposure, SSH and RDP open to the world, Cloud SQL reachability and backups, Event Threat Detection, admin share, and credential lifetime and power. The organization's primary domain. No IDs, counts, rows, or email addresses.",
-    "access": ["resourcemanager.projects.get", "resourcemanager.projects.getIamPolicy", "resourcemanager.folders.getIamPolicy", "resourcemanager.organizations.get", "resourcemanager.organizations.getIamPolicy", "cloudasset.assets.searchAllIamPolicies", "iam.roles.get", "iam.serviceAccounts.list", "iam.serviceAccountKeys.list", "apikeys.keys.list", "storage.buckets.list", "storage.buckets.get", "storage.buckets.getIpFilter", "storage.buckets.exemptFromIpFilter", "orgpolicy.policy.get", "accesscontextmanager.policies.list", "accesscontextmanager.servicePerimeters.list", "compute.firewalls.list", "compute.firewallPolicies.list", "compute.regionFirewallPolicies.list", "cloudsql.instances.list", "securitycentermanagement.securityCenterServices.get", "Groups Reader admin role"]
+    "summary": "Flags and percentages for each project in the order of project_ids, and member and credential values in total: Data Access audit logs, whether audit logs are locked, bucket exposure, SSH and RDP open to the world, Cloud SQL reachability and backups, Event Threat Detection, open Security Command Center findings by severity and whether any is overdue, whether roles were granted or removed in the window, whether alerts reach a person and watch IAM changes, whether a security contact is set, admin share, and credential lifetime and power. The organization's primary domain, and whether roles changed above the projects. No IDs, counts, rows, or email addresses.",
+    "access": ["resourcemanager.projects.get", "resourcemanager.projects.getIamPolicy", "resourcemanager.folders.getIamPolicy", "resourcemanager.organizations.get", "resourcemanager.organizations.getIamPolicy", "cloudasset.assets.searchAllIamPolicies", "iam.roles.get", "iam.serviceAccounts.list", "iam.serviceAccountKeys.list", "apikeys.keys.list", "storage.buckets.list", "storage.buckets.get", "storage.buckets.getIpFilter", "storage.buckets.exemptFromIpFilter", "orgpolicy.policy.get", "accesscontextmanager.policies.list", "accesscontextmanager.servicePerimeters.list", "compute.firewalls.list", "compute.firewallPolicies.list", "compute.regionFirewallPolicies.list", "cloudsql.instances.list", "securitycentermanagement.securityCenterServices.get", "Groups Reader admin role", "logging.views.access on the _Required bucket's _AllLogs view", "logging.buckets.list", "logging.logMetrics.list", "securitycenter.findings.list", "monitoring.alertPolicies.list", "monitoring.notificationChannels.list", "essentialcontacts.contacts.list"]
   },
   "audit": {
     "question": "Where is the gap?",
-    "summary": "Adds the organization ID, project IDs and numbers, the folders above each project, the count behind each percentage, and a row for each log sink, bucket, perimeter, firewall rule, network firewall policy, Cloud SQL instance, service account, and API key.",
+    "summary": "Adds the organization ID, project IDs and numbers, the folders above each project, the count behind each percentage and flag, and a row for each log sink, log bucket, bucket, perimeter, firewall rule, network firewall policy, Cloud SQL instance, service account, API key, role change, open finding, and alert policy.",
     "access": ["logging.sinks.list"]
   },
   "internal": {
     "question": "Who or what specifically?",
-    "summary": "Adds a row for each member, in total and per project, with their email address and whether they are external or an admin.",
+    "summary": "Adds a row for each member, in total and per project, with their email address and whether they are external or an admin, and on each role change the member it names and the account that made it.",
     "access": []
   }
 }

@@ -58,6 +58,239 @@
           "x-epack-kind": "identifier",
           "x-epack-topic": "context",
           "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/organizations/get"
+        },
+        "role_changes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "window_days"
+          ],
+          "description": "Role grants and removals made on the folders and the organization above the projects, each read once in the last events_days days, from the Admin Activity audit logs. A failed call changed nothing and is not counted. Left out, with a gap, when a project's ancestry or one of these logs could not be read. A read with more than 10000 entries is left out with too_large.",
+          "x-epack-label": "Role changes",
+          "x-epack-summary": "Who was granted or removed from a role on the folders and organization above the projects, over the window the collector reads.",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging",
+          "properties": {
+            "window_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 400,
+              "description": "The window the role changes cover, in days back from the run: events_days in the collector's config, 90 by default.",
+              "x-epack-label": "Window",
+              "x-epack-summary": "How many days back the role changes go.",
+              "x-epack-method": "Reads events_days from the collector's config and asks for log entries from that many days before the run.",
+              "x-epack-kind": "count",
+              "x-epack-topic": "context",
+              "x-epack-source": "https://cloud.google.com/logging/docs/audit/understanding-audit-logs"
+            },
+            "changes_present": {
+              "type": "boolean",
+              "description": "True when a role was granted or removed on the folders and organization above the projects in the window. Changes to custom roles don't count.",
+              "x-epack-label": "Role changes in the window",
+              "x-epack-summary": "Whether anyone was granted or removed from a role on the folders and organization above the projects in the window.",
+              "x-epack-method": "Reads the Admin Activity audit log of each folder and of the organization above the projects through their _Required buckets' _AllLogs views, every page included, and is true when a successful IAM policy change in the window added or removed a binding.",
+              "x-epack-on": "Changes",
+              "x-epack-off": "No changes",
+              "x-epack-kind": "status",
+              "x-epack-topic": "identity_access",
+              "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging"
+            },
+            "grant_count": {
+              "type": "integer",
+              "minimum": 0,
+              "x-epack-level": "audit",
+              "description": "Bindings added in the window, one for each member and role a successful call granted. Left out below the audit level.",
+              "x-epack-label": "Grants",
+              "x-epack-summary": "How many times someone was granted a role in the window.",
+              "x-epack-method": "Reads the Admin Activity audit log of each folder and of the organization above the projects through their _Required buckets' _AllLogs views, every page included, and counts the binding deltas with action ADD in successful IAM policy changes.",
+              "x-epack-rollup": {
+                "rows": "changes",
+                "where": "/action",
+                "equals": "ADD"
+              },
+              "x-epack-empty": "No grants",
+              "x-epack-kind": "count",
+              "x-epack-topic": "identity_access",
+              "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging"
+            },
+            "removal_count": {
+              "type": "integer",
+              "minimum": 0,
+              "x-epack-level": "audit",
+              "description": "Bindings removed in the window, one for each member and role a successful call removed. Left out below the audit level.",
+              "x-epack-label": "Removals",
+              "x-epack-summary": "How many times someone was removed from a role in the window.",
+              "x-epack-method": "Reads the Admin Activity audit log of each folder and of the organization above the projects through their _Required buckets' _AllLogs views, every page included, and counts the binding deltas with action REMOVE in successful IAM policy changes.",
+              "x-epack-rollup": {
+                "rows": "changes",
+                "where": "/action",
+                "equals": "REMOVE"
+              },
+              "x-epack-empty": "No removals",
+              "x-epack-kind": "count",
+              "x-epack-topic": "identity_access",
+              "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging"
+            },
+            "admin_grant_count": {
+              "type": "integer",
+              "minimum": 0,
+              "x-epack-level": "audit",
+              "description": "Grants of a role that makes an admin: Owner, Editor, or a role holding a setIamPolicy permission for a project, folder or organization, as the role reads today. A grant on a bucket never makes an admin. Left out below the audit level, and with a gap when a granted role could not be read.",
+              "x-epack-label": "Admin grants",
+              "x-epack-summary": "How many grants in the window gave someone a role that can change who has access.",
+              "x-epack-method": "Reads the Admin Activity audit log of each folder and of the organization above the projects through their _Required buckets' _AllLogs views, every page included, and counts the grants whose role is Owner or Editor, or whose permissions, read from IAM, include a setIamPolicy permission for a project, folder or organization.",
+              "x-epack-rollup": {
+                "rows": "changes",
+                "among": [
+                  {
+                    "where": "/action",
+                    "equals": "ADD"
+                  }
+                ],
+                "where": "/admin",
+                "equals": true
+              },
+              "x-epack-empty": "No admin grants",
+              "x-epack-kind": "count",
+              "x-epack-topic": "identity_access",
+              "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging"
+            },
+            "custom_role_change_count": {
+              "type": "integer",
+              "minimum": 0,
+              "x-epack-level": "audit",
+              "description": "Successful changes to the organization's custom roles in the window: roles created, updated, deleted or restored. Left out below the audit level.",
+              "x-epack-label": "Custom role changes",
+              "x-epack-summary": "How many times a custom role was created, changed, deleted or restored in the window.",
+              "x-epack-method": "Reads the Admin Activity audit log of each folder and of the organization above the projects through their _Required buckets' _AllLogs views, every page included, and counts the successful CreateRole, UpdateRole, DeleteRole and UndeleteRole calls.",
+              "x-epack-empty": "No custom role changes",
+              "x-epack-kind": "count",
+              "x-epack-topic": "identity_access",
+              "x-epack-source": "https://cloud.google.com/iam/docs/creating-custom-roles"
+            },
+            "changes": {
+              "type": "array",
+              "x-epack-level": "audit",
+              "description": "One row per binding added or removed in the window, newest first. Left out below the audit level.",
+              "x-epack-label": "Role change rows",
+              "x-epack-summary": "Each grant and removal in the window, with what it was made on and the role.",
+              "x-epack-topic": "identity_access",
+              "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "time",
+                  "target_kind",
+                  "target",
+                  "action",
+                  "role",
+                  "member_type"
+                ],
+                "properties": {
+                  "time": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When Google logged the change.",
+                    "x-epack-label": "Time",
+                    "x-epack-summary": "When the change was made.",
+                    "x-epack-kind": "date",
+                    "x-epack-topic": "context",
+                    "x-epack-source": "https://cloud.google.com/logging/docs/audit/understanding-audit-logs"
+                  },
+                  "target_kind": {
+                    "type": "string",
+                    "enum": [
+                      "project",
+                      "bucket",
+                      "folder",
+                      "organization"
+                    ],
+                    "description": "What the change was made on.",
+                    "x-epack-label": "Made on",
+                    "x-epack-summary": "Whether the change was made on a project, a bucket, a folder or the organization.",
+                    "x-epack-kind": "enum",
+                    "x-epack-topic": "context",
+                    "x-epack-source": "https://cloud.google.com/logging/docs/audit/understanding-audit-logs"
+                  },
+                  "target": {
+                    "type": "string",
+                    "description": "The project ID, bucket name, folder ID or organization ID the change was made on.",
+                    "x-epack-label": "Resource",
+                    "x-epack-summary": "The project, bucket, folder or organization the change was made on.",
+                    "x-epack-kind": "identifier",
+                    "x-epack-topic": "context",
+                    "x-epack-source": "https://cloud.google.com/logging/docs/audit/understanding-audit-logs"
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "ADD",
+                      "REMOVE"
+                    ],
+                    "description": "ADD for a grant and REMOVE for a removal, as Google writes the binding delta's action.",
+                    "x-epack-label": "Action",
+                    "x-epack-summary": "Whether the role was granted or removed.",
+                    "x-epack-kind": "enum",
+                    "x-epack-topic": "identity_access",
+                    "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging"
+                  },
+                  "role": {
+                    "type": "string",
+                    "description": "The role granted or removed, by its full name, such as roles/editor or organizations/123/roles/custom.",
+                    "x-epack-label": "Role",
+                    "x-epack-summary": "The role that was granted or removed.",
+                    "x-epack-kind": "identifier",
+                    "x-epack-topic": "identity_access",
+                    "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging"
+                  },
+                  "member_type": {
+                    "type": "string",
+                    "description": "The kind of principal the binding names, as Google writes it before the colon: user, group, serviceAccount, domain, principalSet and so on, or allUsers and allAuthenticatedUsers.",
+                    "x-epack-label": "Member type",
+                    "x-epack-summary": "Whether a person, a group, a service account or another kind of principal got or lost the role.",
+                    "x-epack-kind": "enum",
+                    "x-epack-topic": "identity_access",
+                    "x-epack-source": "https://cloud.google.com/iam/docs/principal-identifiers"
+                  },
+                  "admin": {
+                    "type": "boolean",
+                    "description": "On a grant, true when the role makes an admin as admin_grant_count counts it, and false on a bucket. Left out on a removal, and on a grant whose role could not be read.",
+                    "x-epack-label": "Admin role",
+                    "x-epack-summary": "Whether the role granted can change who has access.",
+                    "x-epack-method": "Is true when the granted role is Owner or Editor, or its permissions, read from IAM, include a setIamPolicy permission for a project, folder or organization.",
+                    "x-epack-on": "Admin",
+                    "x-epack-off": "Not admin",
+                    "x-epack-kind": "status",
+                    "x-epack-topic": "identity_access",
+                    "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging"
+                  },
+                  "member": {
+                    "type": "string",
+                    "x-epack-level": "internal",
+                    "x-epack-personal": true,
+                    "description": "The principal the binding names, as Google writes it, such as user:name@example.com. Left out below the internal level.",
+                    "x-epack-label": "Member",
+                    "x-epack-summary": "Who got or lost the role.",
+                    "x-epack-kind": "identifier",
+                    "x-epack-topic": "identity_access",
+                    "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging"
+                  },
+                  "made_by": {
+                    "type": "string",
+                    "x-epack-level": "internal",
+                    "x-epack-personal": true,
+                    "description": "The email of the account that made the change. Left out below the internal level, and when Google logged none.",
+                    "x-epack-label": "Made by",
+                    "x-epack-summary": "Who made the change.",
+                    "x-epack-kind": "identifier",
+                    "x-epack-topic": "identity_access",
+                    "x-epack-source": "https://cloud.google.com/logging/docs/audit/understanding-audit-logs"
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -446,7 +679,7 @@
           },
           "logging": {
             "type": "object",
-            "description": "The project's Data Access audit configuration and its log sinks. Left out, with a gap, when the project could not be read.",
+            "description": "The project's Data Access audit configuration, its log buckets and log sinks, and where its audit logs are locked. Left out, with a gap, when the project could not be read.",
             "x-epack-label": "Logging",
             "x-epack-summary": "Which audit logs the project writes beyond the ones Google always writes, and where its logs are sent.",
             "x-epack-topic": "logging_monitoring",
@@ -465,6 +698,44 @@
                 "x-epack-kind": "status",
                 "x-epack-topic": "logging_monitoring",
                 "x-epack-source": "https://cloud.google.com/logging/docs/audit/configure-data-access"
+              },
+              "audit_logs_locked": {
+                "type": "boolean",
+                "description": "True when the _Required log bucket, which holds the project's Admin Activity audit logs, is locked, as Google reports it: its 400-day retention can't be shortened and its logs can't be deleted. Left out, with a gap, when the log buckets could not be read, or when Google lists _Required as not locked, since a sink could still keep the audit logs in a locked destination and the collector reads no sink filter.",
+                "x-epack-label": "Audit logs locked",
+                "x-epack-summary": "Whether the project's audit logs are kept where no one can shorten their retention or delete them.",
+                "x-epack-method": "Lists the project's log buckets in every location and is true when Google reports the _Required bucket as locked.",
+                "x-epack-goal": true,
+                "x-epack-on": "Locked",
+                "x-epack-off": "Not locked",
+                "x-epack-kind": "status",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/logging/docs/buckets#locking-logs-buckets"
+              },
+              "required_retention_days": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "How many days the _Required bucket keeps logs. Google fixes it at 400. Left out below the audit level, and with a gap when the log buckets could not be read.",
+                "x-epack-label": "Admin Activity log retention",
+                "x-epack-summary": "How many days Google keeps the project's Admin Activity audit logs.",
+                "x-epack-method": "Lists the project's log buckets in every location and reads the _Required bucket's retentionDays.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/logging/docs/reference/v2/rest/v2/projects.locations.buckets"
+              },
+              "default_retention_days": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "How many days the _Default bucket keeps logs, which hold the Data Access audit logs and every log not in _Required. Google's default is 30. Left out below the audit level, and with a gap when the log buckets could not be read.",
+                "x-epack-label": "Default log retention",
+                "x-epack-summary": "How many days the project keeps the logs in its _Default bucket, Data Access audit logs included.",
+                "x-epack-method": "Lists the project's log buckets in every location and reads the _Default bucket's retentionDays.",
+                "x-epack-goal": "higher",
+                "x-epack-kind": "count",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/logging/docs/reference/v2/rest/v2/projects.locations.buckets"
               },
               "sink_count": {
                 "type": "integer",
@@ -564,6 +835,114 @@
                       "x-epack-kind": "status",
                       "x-epack-topic": "logging_monitoring",
                       "x-epack-source": "https://cloud.google.com/logging/docs/reference/v2/rest/v2/projects.sinks/list"
+                    },
+                    "destination_retention_days": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "description": "How many days the sink's destination keeps logs: a log bucket's retentionDays, or a Cloud Storage bucket's retention period in whole days, 0 when it has no retention policy. Null when the destination is in another project, isn't a log bucket or Cloud Storage bucket, or no longer exists. Left out, with a gap, when the destination could not be read.",
+                      "x-epack-label": "Destination retention",
+                      "x-epack-summary": "How many days the place the sink sends logs to keeps them.",
+                      "x-epack-method": "Reads the sink's destination, then that log bucket's retentionDays from the log bucket list, or that Cloud Storage bucket's retention policy from the bucket list.",
+                      "x-epack-null": "The destination is in another project, isn't a log bucket or Cloud Storage bucket, or no longer exists.",
+                      "x-epack-kind": "count",
+                      "x-epack-topic": "logging_monitoring",
+                      "x-epack-source": "https://cloud.google.com/logging/docs/routing/overview"
+                    },
+                    "destination_locked": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "True when the destination's retention is locked: a locked log bucket, or a Cloud Storage bucket whose retention policy is locked. Null as for destination_retention_days. Left out, with a gap, when the destination could not be read, or when a bucket's retention policy doesn't say whether it is locked.",
+                      "x-epack-label": "Destination locked",
+                      "x-epack-summary": "Whether the place the sink sends logs to keeps them where no one can shorten their retention.",
+                      "x-epack-method": "Reads the sink's destination, then whether that log bucket is locked, or whether that Cloud Storage bucket's retention policy is locked.",
+                      "x-epack-null": "The destination is in another project, isn't a log bucket or Cloud Storage bucket, or no longer exists.",
+                      "x-epack-goal": true,
+                      "x-epack-on": "Locked",
+                      "x-epack-off": "Not locked",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "logging_monitoring",
+                      "x-epack-source": "https://cloud.google.com/storage/docs/bucket-lock"
+                    }
+                  }
+                }
+              },
+              "log_buckets": {
+                "type": "array",
+                "x-epack-level": "audit",
+                "description": "One row per log bucket in the project, _Required and _Default included, in the order Google lists them. Left out below the audit level, and with a gap when the log buckets could not be read.",
+                "x-epack-label": "Log buckets",
+                "x-epack-summary": "Each log bucket, how long it keeps logs, and whether that retention is locked.",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/logging/docs/reference/v2/rest/v2/projects.locations.buckets",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "location",
+                    "built_in",
+                    "retention_days",
+                    "locked"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The bucket's ID, such as _Default.",
+                      "x-epack-label": "Bucket",
+                      "x-epack-summary": "The log bucket's name.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/logging/docs/reference/v2/rest/v2/projects.locations.buckets"
+                    },
+                    "location": {
+                      "type": "string",
+                      "description": "The bucket's location, such as global.",
+                      "x-epack-label": "Location",
+                      "x-epack-summary": "Where the log bucket keeps logs.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/logging/docs/reference/v2/rest/v2/projects.locations.buckets"
+                    },
+                    "built_in": {
+                      "type": "boolean",
+                      "description": "True for _Required and _Default in the global location, which Google creates.",
+                      "x-epack-label": "Built in",
+                      "x-epack-summary": "Whether Google created the bucket.",
+                      "x-epack-method": "Is true for the global _Required and _Default buckets.",
+                      "x-epack-on": "Built in",
+                      "x-epack-off": "Added",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/logging/docs/reference/v2/rest/v2/projects.locations.buckets"
+                    },
+                    "retention_days": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "How many days the bucket keeps logs.",
+                      "x-epack-label": "Retention",
+                      "x-epack-summary": "How many days the bucket keeps logs.",
+                      "x-epack-method": "Reads the bucket's retentionDays.",
+                      "x-epack-kind": "count",
+                      "x-epack-topic": "logging_monitoring",
+                      "x-epack-source": "https://cloud.google.com/logging/docs/reference/v2/rest/v2/projects.locations.buckets"
+                    },
+                    "locked": {
+                      "type": "boolean",
+                      "description": "True when the bucket is locked, so its retention can't change. Google leaves locked out of a bucket that isn't.",
+                      "x-epack-label": "Locked",
+                      "x-epack-summary": "Whether the bucket's retention can no longer be changed.",
+                      "x-epack-method": "Reads the bucket's locked field, which Google leaves out when it is false.",
+                      "x-epack-goal": true,
+                      "x-epack-on": "Locked",
+                      "x-epack-off": "Not locked",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "logging_monitoring",
+                      "x-epack-source": "https://cloud.google.com/logging/docs/buckets#locking-logs-buckets"
                     }
                   }
                 }
@@ -1584,6 +1963,944 @@
                 "x-epack-kind": "status",
                 "x-epack-topic": "logging_monitoring",
                 "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/security-center-management/rest/v1/projects.locations.securityCenterServices"
+              }
+            }
+          },
+          "role_changes": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "window_days"
+            ],
+            "description": "Role grants and removals made on the project and its buckets in the last events_days days, from the Admin Activity audit logs. A failed call changed nothing and is not counted. Left out, with a gap, when the project or its log could not be read. A read with more than 10000 entries is left out with too_large.",
+            "x-epack-label": "Role changes",
+            "x-epack-summary": "Who was granted or removed from a role on the project and its buckets, over the window the collector reads.",
+            "x-epack-topic": "identity_access",
+            "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging",
+            "properties": {
+              "window_days": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 400,
+                "description": "The window the role changes cover, in days back from the run: events_days in the collector's config, 90 by default.",
+                "x-epack-label": "Window",
+                "x-epack-summary": "How many days back the role changes go.",
+                "x-epack-method": "Reads events_days from the collector's config and asks for log entries from that many days before the run.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://cloud.google.com/logging/docs/audit/understanding-audit-logs"
+              },
+              "changes_present": {
+                "type": "boolean",
+                "description": "True when a role was granted or removed on the project and its buckets in the window. Changes to custom roles don't count.",
+                "x-epack-label": "Role changes in the window",
+                "x-epack-summary": "Whether anyone was granted or removed from a role on the project and its buckets in the window.",
+                "x-epack-method": "Reads the project's Admin Activity audit log through its _Required bucket's _AllLogs view, every page included, and is true when a successful IAM policy change in the window added or removed a binding.",
+                "x-epack-on": "Changes",
+                "x-epack-off": "No changes",
+                "x-epack-kind": "status",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging"
+              },
+              "grant_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Bindings added in the window, one for each member and role a successful call granted. Left out below the audit level.",
+                "x-epack-label": "Grants",
+                "x-epack-summary": "How many times someone was granted a role in the window.",
+                "x-epack-method": "Reads the project's Admin Activity audit log through its _Required bucket's _AllLogs view, every page included, and counts the binding deltas with action ADD in successful IAM policy changes.",
+                "x-epack-rollup": {
+                  "rows": "changes",
+                  "where": "/action",
+                  "equals": "ADD"
+                },
+                "x-epack-empty": "No grants",
+                "x-epack-kind": "count",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging"
+              },
+              "removal_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Bindings removed in the window, one for each member and role a successful call removed. Left out below the audit level.",
+                "x-epack-label": "Removals",
+                "x-epack-summary": "How many times someone was removed from a role in the window.",
+                "x-epack-method": "Reads the project's Admin Activity audit log through its _Required bucket's _AllLogs view, every page included, and counts the binding deltas with action REMOVE in successful IAM policy changes.",
+                "x-epack-rollup": {
+                  "rows": "changes",
+                  "where": "/action",
+                  "equals": "REMOVE"
+                },
+                "x-epack-empty": "No removals",
+                "x-epack-kind": "count",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging"
+              },
+              "admin_grant_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Grants of a role that makes an admin: Owner, Editor, or a role holding a setIamPolicy permission for a project, folder or organization, as the role reads today. A grant on a bucket never makes an admin. Left out below the audit level, and with a gap when a granted role could not be read.",
+                "x-epack-label": "Admin grants",
+                "x-epack-summary": "How many grants in the window gave someone a role that can change who has access.",
+                "x-epack-method": "Reads the project's Admin Activity audit log through its _Required bucket's _AllLogs view, every page included, and counts the grants whose role is Owner or Editor, or whose permissions, read from IAM, include a setIamPolicy permission for a project, folder or organization.",
+                "x-epack-rollup": {
+                  "rows": "changes",
+                  "among": [
+                    {
+                      "where": "/action",
+                      "equals": "ADD"
+                    }
+                  ],
+                  "where": "/admin",
+                  "equals": true
+                },
+                "x-epack-empty": "No admin grants",
+                "x-epack-kind": "count",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging"
+              },
+              "custom_role_change_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Successful changes to the project's custom roles in the window: roles created, updated, deleted or restored. Left out below the audit level.",
+                "x-epack-label": "Custom role changes",
+                "x-epack-summary": "How many times a custom role was created, changed, deleted or restored in the window.",
+                "x-epack-method": "Reads the project's Admin Activity audit log through its _Required bucket's _AllLogs view, every page included, and counts the successful CreateRole, UpdateRole, DeleteRole and UndeleteRole calls.",
+                "x-epack-empty": "No custom role changes",
+                "x-epack-kind": "count",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/creating-custom-roles"
+              },
+              "changes": {
+                "type": "array",
+                "x-epack-level": "audit",
+                "description": "One row per binding added or removed in the window, newest first. Left out below the audit level.",
+                "x-epack-label": "Role change rows",
+                "x-epack-summary": "Each grant and removal in the window, with what it was made on and the role.",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "time",
+                    "target_kind",
+                    "target",
+                    "action",
+                    "role",
+                    "member_type"
+                  ],
+                  "properties": {
+                    "time": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When Google logged the change.",
+                      "x-epack-label": "Time",
+                      "x-epack-summary": "When the change was made.",
+                      "x-epack-kind": "date",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/logging/docs/audit/understanding-audit-logs"
+                    },
+                    "target_kind": {
+                      "type": "string",
+                      "enum": [
+                        "project",
+                        "bucket",
+                        "folder",
+                        "organization"
+                      ],
+                      "description": "What the change was made on.",
+                      "x-epack-label": "Made on",
+                      "x-epack-summary": "Whether the change was made on a project, a bucket, a folder or the organization.",
+                      "x-epack-kind": "enum",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/logging/docs/audit/understanding-audit-logs"
+                    },
+                    "target": {
+                      "type": "string",
+                      "description": "The project ID, bucket name, folder ID or organization ID the change was made on.",
+                      "x-epack-label": "Resource",
+                      "x-epack-summary": "The project, bucket, folder or organization the change was made on.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/logging/docs/audit/understanding-audit-logs"
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "ADD",
+                        "REMOVE"
+                      ],
+                      "description": "ADD for a grant and REMOVE for a removal, as Google writes the binding delta's action.",
+                      "x-epack-label": "Action",
+                      "x-epack-summary": "Whether the role was granted or removed.",
+                      "x-epack-kind": "enum",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging"
+                    },
+                    "role": {
+                      "type": "string",
+                      "description": "The role granted or removed, by its full name, such as roles/editor or organizations/123/roles/custom.",
+                      "x-epack-label": "Role",
+                      "x-epack-summary": "The role that was granted or removed.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging"
+                    },
+                    "member_type": {
+                      "type": "string",
+                      "description": "The kind of principal the binding names, as Google writes it before the colon: user, group, serviceAccount, domain, principalSet and so on, or allUsers and allAuthenticatedUsers.",
+                      "x-epack-label": "Member type",
+                      "x-epack-summary": "Whether a person, a group, a service account or another kind of principal got or lost the role.",
+                      "x-epack-kind": "enum",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/iam/docs/principal-identifiers"
+                    },
+                    "admin": {
+                      "type": "boolean",
+                      "description": "On a grant, true when the role makes an admin as admin_grant_count counts it, and false on a bucket. Left out on a removal, and on a grant whose role could not be read.",
+                      "x-epack-label": "Admin role",
+                      "x-epack-summary": "Whether the role granted can change who has access.",
+                      "x-epack-method": "Is true when the granted role is Owner or Editor, or its permissions, read from IAM, include a setIamPolicy permission for a project, folder or organization.",
+                      "x-epack-on": "Admin",
+                      "x-epack-off": "Not admin",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging"
+                    },
+                    "member": {
+                      "type": "string",
+                      "x-epack-level": "internal",
+                      "x-epack-personal": true,
+                      "description": "The principal the binding names, as Google writes it, such as user:name@example.com. Left out below the internal level.",
+                      "x-epack-label": "Member",
+                      "x-epack-summary": "Who got or lost the role.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/iam/docs/audit-logging"
+                    },
+                    "made_by": {
+                      "type": "string",
+                      "x-epack-level": "internal",
+                      "x-epack-personal": true,
+                      "description": "The email of the account that made the change. Left out below the internal level, and when Google logged none.",
+                      "x-epack-label": "Made by",
+                      "x-epack-summary": "Who made the change.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/logging/docs/audit/understanding-audit-logs"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "findings": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "The project's open Security Command Center findings: active and not muted, from every source. Left out, with a gap, when the project or the findings could not be read, and with not_licensed when Security Command Center is not on for the project, since an empty list there would prove nothing.",
+            "x-epack-label": "Findings",
+            "x-epack-summary": "The open findings Security Command Center reports for the project, by severity and class, and how long they have been open.",
+            "x-epack-topic": "vulnerability_management",
+            "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list",
+            "properties": {
+              "open_present": {
+                "type": "boolean",
+                "description": "True when the project has an active finding that isn't muted.",
+                "x-epack-label": "Open findings",
+                "x-epack-summary": "Whether Security Command Center has any open finding for the project.",
+                "x-epack-method": "Lists the project's active, unmuted findings from every Security Command Center source, every page included, and is true when the list holds any.",
+                "x-epack-goal": false,
+                "x-epack-on": "Open findings",
+                "x-epack-off": "None open",
+                "x-epack-kind": "status",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list"
+              },
+              "open_critical_present": {
+                "type": "boolean",
+                "description": "True when an open finding's severity is CRITICAL. Left out, with a gap, when none is critical and a finding's severity isn't one Google documents.",
+                "x-epack-label": "Open critical findings",
+                "x-epack-summary": "Whether any open finding is critical.",
+                "x-epack-method": "Lists the project's active, unmuted findings from every Security Command Center source, every page included, and is true when one has severity CRITICAL.",
+                "x-epack-goal": false,
+                "x-epack-on": "Critical open",
+                "x-epack-off": "No critical",
+                "x-epack-kind": "status",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list"
+              },
+              "open_high_present": {
+                "type": "boolean",
+                "description": "True when an open finding's severity is HIGH. Left out, with a gap, when none is high and a finding's severity isn't one Google documents.",
+                "x-epack-label": "Open high findings",
+                "x-epack-summary": "Whether any open finding is high severity.",
+                "x-epack-method": "Lists the project's active, unmuted findings from every Security Command Center source, every page included, and is true when one has severity HIGH.",
+                "x-epack-goal": false,
+                "x-epack-on": "High open",
+                "x-epack-off": "No high",
+                "x-epack-kind": "status",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list"
+              },
+              "overdue_present": {
+                "type": "boolean",
+                "description": "True when a critical finding is open more than 30 days after its createTime, or a high one more than 90, the thresholds vuln-scanning uses. Left out, with a gap, when none is overdue and a finding whose severity or creation time isn't known could be.",
+                "x-epack-label": "Overdue findings",
+                "x-epack-summary": "Whether a critical finding has been open more than 30 days, or a high one more than 90.",
+                "x-epack-method": "Lists the project's active, unmuted findings from every Security Command Center source, every page included, and is true when a CRITICAL finding's createTime is more than 30 days before the run, or a HIGH finding's more than 90.",
+                "x-epack-goal": false,
+                "x-epack-on": "Overdue",
+                "x-epack-off": "None overdue",
+                "x-epack-kind": "status",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list"
+              },
+              "open_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Active findings that aren't muted. Left out below the audit level.",
+                "x-epack-label": "Open findings",
+                "x-epack-summary": "How many findings are open.",
+                "x-epack-method": "Lists the project's active, unmuted findings from every Security Command Center source, every page included, and counts them.",
+                "x-epack-rollup": {
+                  "rows": "findings"
+                },
+                "x-epack-goal": "zero",
+                "x-epack-empty": "No open findings",
+                "x-epack-kind": "count",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list"
+              },
+              "open_critical_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Open findings with severity CRITICAL. Left out below the audit level, and with a gap when a finding's severity isn't one Google documents.",
+                "x-epack-label": "Open critical",
+                "x-epack-summary": "How many open findings are critical.",
+                "x-epack-method": "Lists the project's active, unmuted findings from every Security Command Center source, every page included, and counts those with severity CRITICAL.",
+                "x-epack-rollup": {
+                  "rows": "findings",
+                  "where": "/severity",
+                  "equals": "CRITICAL"
+                },
+                "x-epack-goal": "zero",
+                "x-epack-empty": "No critical findings",
+                "x-epack-kind": "count",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list"
+              },
+              "open_high_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Open findings with severity HIGH. Left out below the audit level, and with a gap when a finding's severity isn't one Google documents.",
+                "x-epack-label": "Open high",
+                "x-epack-summary": "How many open findings are high severity.",
+                "x-epack-method": "Lists the project's active, unmuted findings from every Security Command Center source, every page included, and counts those with severity HIGH.",
+                "x-epack-rollup": {
+                  "rows": "findings",
+                  "where": "/severity",
+                  "equals": "HIGH"
+                },
+                "x-epack-goal": "zero",
+                "x-epack-empty": "No high findings",
+                "x-epack-kind": "count",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list"
+              },
+              "open_medium_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Open findings with severity MEDIUM. Left out below the audit level, and with a gap when a finding's severity isn't one Google documents.",
+                "x-epack-label": "Open medium",
+                "x-epack-summary": "How many open findings are medium severity.",
+                "x-epack-method": "Lists the project's active, unmuted findings from every Security Command Center source, every page included, and counts those with severity MEDIUM.",
+                "x-epack-rollup": {
+                  "rows": "findings",
+                  "where": "/severity",
+                  "equals": "MEDIUM"
+                },
+                "x-epack-goal": "zero",
+                "x-epack-empty": "No medium findings",
+                "x-epack-kind": "count",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list"
+              },
+              "open_low_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Open findings with severity LOW. Left out below the audit level, and with a gap when a finding's severity isn't one Google documents.",
+                "x-epack-label": "Open low",
+                "x-epack-summary": "How many open findings are low severity.",
+                "x-epack-method": "Lists the project's active, unmuted findings from every Security Command Center source, every page included, and counts those with severity LOW.",
+                "x-epack-rollup": {
+                  "rows": "findings",
+                  "where": "/severity",
+                  "equals": "LOW"
+                },
+                "x-epack-goal": "zero",
+                "x-epack-empty": "No low findings",
+                "x-epack-kind": "count",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list"
+              },
+              "open_unspecified_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Open findings with severity SEVERITY_UNSPECIFIED. Left out below the audit level, and with a gap when a finding's severity isn't one Google documents.",
+                "x-epack-label": "Open, severity unspecified",
+                "x-epack-summary": "How many open findings Google gave no severity.",
+                "x-epack-method": "Lists the project's active, unmuted findings from every Security Command Center source, every page included, and counts those with severity SEVERITY_UNSPECIFIED.",
+                "x-epack-rollup": {
+                  "rows": "findings",
+                  "where": "/severity",
+                  "equals": "SEVERITY_UNSPECIFIED"
+                },
+                "x-epack-empty": "None unspecified",
+                "x-epack-kind": "count",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list"
+              },
+              "threat_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Open findings whose findingClass is THREAT. Left out below the audit level, and with a gap when a finding's class isn't one Google documents.",
+                "x-epack-label": "Open threats",
+                "x-epack-summary": "How many open findings are threats, such as suspicious activity Event Threat Detection saw.",
+                "x-epack-method": "Lists the project's active, unmuted findings from every Security Command Center source, every page included, and counts those with findingClass THREAT.",
+                "x-epack-rollup": {
+                  "rows": "findings",
+                  "where": "/class_group",
+                  "equals": "threat"
+                },
+                "x-epack-goal": "zero",
+                "x-epack-empty": "No threats",
+                "x-epack-kind": "count",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list"
+              },
+              "posture_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Open findings whose findingClass is VULNERABILITY, MISCONFIGURATION or POSTURE_VIOLATION. Left out below the audit level, and with a gap when a finding's class isn't one Google documents.",
+                "x-epack-label": "Open posture findings",
+                "x-epack-summary": "How many open findings are vulnerabilities or misconfigurations.",
+                "x-epack-method": "Lists the project's active, unmuted findings from every Security Command Center source, every page included, and counts those with findingClass VULNERABILITY, MISCONFIGURATION or POSTURE_VIOLATION.",
+                "x-epack-rollup": {
+                  "rows": "findings",
+                  "where": "/class_group",
+                  "equals": "posture"
+                },
+                "x-epack-goal": "zero",
+                "x-epack-empty": "No posture findings",
+                "x-epack-kind": "count",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list"
+              },
+              "other_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Open findings of any other class Google documents, such as OBSERVATION, SCC_ERROR or TOXIC_COMBINATION. Left out below the audit level, and with a gap when a finding's class isn't one Google documents.",
+                "x-epack-label": "Other open findings",
+                "x-epack-summary": "How many open findings are neither threats nor posture findings, such as observations.",
+                "x-epack-method": "Lists the project's active, unmuted findings from every Security Command Center source, every page included, and counts those whose findingClass is another one Google documents.",
+                "x-epack-rollup": {
+                  "rows": "findings",
+                  "where": "/class_group",
+                  "equals": "other"
+                },
+                "x-epack-empty": "No other findings",
+                "x-epack-kind": "count",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list"
+              },
+              "overdue_critical_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Open CRITICAL findings created more than 30 days before the run. Left out below the audit level, and with a gap when a finding whose severity or creation time isn't known could be one.",
+                "x-epack-label": "Overdue critical",
+                "x-epack-summary": "How many critical findings have been open more than 30 days.",
+                "x-epack-method": "Lists the project's active, unmuted findings from every Security Command Center source, every page included, and counts the CRITICAL ones whose createTime is more than 30 days before the run.",
+                "x-epack-goal": "zero",
+                "x-epack-empty": "None overdue",
+                "x-epack-kind": "count",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list"
+              },
+              "overdue_high_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Open HIGH findings created more than 90 days before the run. Left out below the audit level, and with a gap when a finding whose severity or creation time isn't known could be one.",
+                "x-epack-label": "Overdue high",
+                "x-epack-summary": "How many high findings have been open more than 90 days.",
+                "x-epack-method": "Lists the project's active, unmuted findings from every Security Command Center source, every page included, and counts the HIGH ones whose createTime is more than 90 days before the run.",
+                "x-epack-goal": "zero",
+                "x-epack-empty": "None overdue",
+                "x-epack-kind": "count",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list"
+              },
+              "oldest_open_days": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Whole days since the oldest open finding's createTime. Null when no finding is open. Left out below the audit level, and with a gap when a finding has no creation time.",
+                "x-epack-label": "Oldest open finding",
+                "x-epack-summary": "How many days the longest-open finding has been open.",
+                "x-epack-method": "Lists the project's active, unmuted findings from every Security Command Center source, every page included, and takes the whole days since the earliest createTime.",
+                "x-epack-null": "No finding is open.",
+                "x-epack-goal": "lower",
+                "x-epack-kind": "count",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list"
+              },
+              "findings": {
+                "type": "array",
+                "x-epack-level": "audit",
+                "description": "One row per open finding, newest first. Left out below the audit level. A finding's access details are never read.",
+                "x-epack-label": "Open findings",
+                "x-epack-summary": "Each open finding, with its category, severity, class and the resource it is about.",
+                "x-epack-topic": "vulnerability_management",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/projects.sources.locations.findings/list",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "category",
+                    "class_group"
+                  ],
+                  "properties": {
+                    "category": {
+                      "type": "string",
+                      "description": "The finding's category, such as OPEN_SSH_PORT.",
+                      "x-epack-label": "Category",
+                      "x-epack-summary": "What kind of problem the finding is.",
+                      "x-epack-kind": "enum",
+                      "x-epack-topic": "vulnerability_management",
+                      "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/folders.sources.findings"
+                    },
+                    "severity": {
+                      "type": "string",
+                      "description": "Google's severity: CRITICAL, HIGH, MEDIUM, LOW or SEVERITY_UNSPECIFIED. Left out when Google gives none.",
+                      "x-epack-label": "Severity",
+                      "x-epack-summary": "How severe Google rates the finding.",
+                      "x-epack-kind": "enum",
+                      "x-epack-topic": "vulnerability_management",
+                      "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/folders.sources.findings"
+                    },
+                    "class": {
+                      "type": "string",
+                      "description": "Google's findingClass, such as MISCONFIGURATION or THREAT. Left out when Google gives none.",
+                      "x-epack-label": "Class",
+                      "x-epack-summary": "Google's class for the finding.",
+                      "x-epack-kind": "enum",
+                      "x-epack-topic": "vulnerability_management",
+                      "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/folders.sources.findings"
+                    },
+                    "class_group": {
+                      "type": "string",
+                      "enum": [
+                        "threat",
+                        "posture",
+                        "other",
+                        "unknown"
+                      ],
+                      "description": "threat for THREAT, posture for VULNERABILITY, MISCONFIGURATION and POSTURE_VIOLATION, other for any other class Google documents, and unknown for none or one the collector doesn't know.",
+                      "x-epack-label": "Class group",
+                      "x-epack-summary": "Whether the finding is a threat, a posture finding, or something else.",
+                      "x-epack-kind": "enum",
+                      "x-epack-topic": "vulnerability_management",
+                      "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/folders.sources.findings"
+                    },
+                    "created_time": {
+                      "type": "string",
+                      "description": "The finding's createTime. Left out when Google gives none.",
+                      "x-epack-label": "Created",
+                      "x-epack-summary": "When Security Command Center first reported the finding.",
+                      "x-epack-kind": "date",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/folders.sources.findings"
+                    },
+                    "resource_type": {
+                      "type": "string",
+                      "description": "The type of the resource the finding is about, such as google.compute.Firewall.",
+                      "x-epack-label": "Resource type",
+                      "x-epack-summary": "What kind of resource the finding is about.",
+                      "x-epack-kind": "enum",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/folders.sources.findings"
+                    },
+                    "resource_name": {
+                      "type": "string",
+                      "description": "The full resource name of the resource the finding is about.",
+                      "x-epack-label": "Resource",
+                      "x-epack-summary": "The resource the finding is about.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/rest/v2/folders.sources.findings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "alerting": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Whether the project's alerts reach a person, whether one of them watches IAM changes, and whether a security contact is set. An alert policy kept in another project is seen only when that project is in project_ids. Left out, with a gap, when the project could not be read. Notification channel labels, which hold email addresses, phone numbers, webhook URLs and tokens, alert filters and documentation are never read into the artifact.",
+            "x-epack-label": "Alerting",
+            "x-epack-summary": "Whether alerts in the project reach someone, whether IAM changes raise one, and whether someone is named to hear about security issues.",
+            "x-epack-topic": "logging_monitoring",
+            "x-epack-source": "https://cloud.google.com/monitoring/api/ref_v3/rest/v3/projects.alertPolicies",
+            "properties": {
+              "alert_reaches_person_present": {
+                "type": "boolean",
+                "description": "True when an enabled alert policy sends to an enabled notification channel that is verified or needs no verification and isn't Pub/Sub, which delivers to a program. Left out, with a gap, when the policies or channels could not be read, or a policy's channel could not be judged and no other reaches a person.",
+                "x-epack-label": "Alert reaches a person",
+                "x-epack-summary": "Whether an enabled alert in the project sends to someone.",
+                "x-epack-method": "Lists the project's alert policies, notification channels and log-based metrics, every page included, and is true when an enabled policy names an enabled, verified or verification-free channel that isn't Pub/Sub.",
+                "x-epack-goal": true,
+                "x-epack-on": "Reaches a person",
+                "x-epack-off": "Reaches no one",
+                "x-epack-kind": "status",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/monitoring/api/ref_v3/rest/v3/projects.alertPolicies"
+              },
+              "iam_change_alert_present": {
+                "type": "boolean",
+                "description": "True when an alert policy that reaches a person has a condition on SetIamPolicy entries: a log-match condition whose filter compares protoPayload.methodName to SetIamPolicy, or a threshold on a log-based metric whose filter does. A filter joined by AND counts; one that names SetIamPolicy any other way, such as inside an OR, is left out with a gap when it decides the value.",
+                "x-epack-label": "IAM change alert",
+                "x-epack-summary": "Whether an alert that reaches someone fires when an IAM policy changes.",
+                "x-epack-method": "Lists the project's alert policies, notification channels and log-based metrics, every page included, and is true when a policy that reaches a person matches SetIamPolicy entries in its log filter or in the filter of the log-based metric it reads.",
+                "x-epack-goal": true,
+                "x-epack-on": "Alert set",
+                "x-epack-off": "No alert",
+                "x-epack-kind": "status",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/logging/docs/alerting/log-based-alerts"
+              },
+              "security_contact_present": {
+                "type": "boolean",
+                "description": "True when an Essential Contacts entry subscribed to SECURITY or ALL, with validationState VALID, is set on the project, a folder above it, or the organization. Left out, with a gap, when one of those contact lists could not be read and none of the others holds one.",
+                "x-epack-label": "Security contact",
+                "x-epack-summary": "Whether someone is named to receive Google's security notifications for the project.",
+                "x-epack-method": "Lists the Essential Contacts on the project, each folder above it and the organization, and is true when one is subscribed to SECURITY or ALL and valid.",
+                "x-epack-goal": true,
+                "x-epack-on": "Set",
+                "x-epack-off": "Not set",
+                "x-epack-kind": "status",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/resource-manager/docs/manage-notification-contacts"
+              },
+              "policy_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Alert policies in the project, enabled or not. Left out below the audit level.",
+                "x-epack-label": "Alert policies",
+                "x-epack-summary": "How many alert policies the project has.",
+                "x-epack-method": "Lists the project's alert policies, notification channels and log-based metrics, every page included, and counts the policies.",
+                "x-epack-empty": "No alert policies",
+                "x-epack-kind": "count",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/monitoring/api/ref_v3/rest/v3/projects.alertPolicies",
+                "x-epack-rollup": {
+                  "rows": "policies"
+                }
+              },
+              "enabled_policy_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Alert policies whose enabled is true. Left out below the audit level.",
+                "x-epack-label": "Enabled alert policies",
+                "x-epack-summary": "How many alert policies are turned on.",
+                "x-epack-method": "Lists the project's alert policies, notification channels and log-based metrics, every page included, and counts the policies whose enabled is true.",
+                "x-epack-empty": "No enabled alert policies",
+                "x-epack-kind": "count",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/monitoring/api/ref_v3/rest/v3/projects.alertPolicies",
+                "x-epack-rollup": {
+                  "rows": "policies",
+                  "where": "/enabled",
+                  "equals": true
+                }
+              },
+              "reaching_person_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Enabled policies that reach a person, as alert_reaches_person_present judges each. Left out below the audit level, and with a gap when one could not be judged.",
+                "x-epack-label": "Alerts reaching a person",
+                "x-epack-summary": "How many alert policies send to someone.",
+                "x-epack-method": "Lists the project's alert policies, notification channels and log-based metrics, every page included, and counts the enabled policies with a channel that reaches a person.",
+                "x-epack-empty": "No alert reaches a person",
+                "x-epack-goal": "higher",
+                "x-epack-kind": "count",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/monitoring/api/ref_v3/rest/v3/projects.alertPolicies",
+                "x-epack-rollup": {
+                  "rows": "policies",
+                  "where": "/reaches_person",
+                  "equals": true
+                }
+              },
+              "log_alert_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Alert policies with a log-match condition, or a threshold or absence condition on a log-based metric. Left out below the audit level, and with a gap when a condition is a query or of a kind the collector doesn't read.",
+                "x-epack-label": "Log alerts",
+                "x-epack-summary": "How many alert policies watch logs.",
+                "x-epack-method": "Lists the project's alert policies, notification channels and log-based metrics, every page included, and counts the policies with a log-match condition or a condition on a logging.googleapis.com/user metric.",
+                "x-epack-empty": "No log alerts",
+                "x-epack-kind": "count",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/monitoring/api/ref_v3/rest/v3/projects.alertPolicies",
+                "x-epack-rollup": {
+                  "rows": "policies",
+                  "where": "/watches_logs",
+                  "equals": true
+                }
+              },
+              "iam_change_alert_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Alert policies that reach a person and watch IAM changes, as iam_change_alert_present judges each. Left out below the audit level, and with a gap when one could not be judged.",
+                "x-epack-label": "IAM change alerts",
+                "x-epack-summary": "How many alerts that reach someone fire when an IAM policy changes.",
+                "x-epack-method": "Lists the project's alert policies, notification channels and log-based metrics, every page included, and counts the policies that reach a person and match SetIamPolicy entries in a log filter or a log-based metric's filter.",
+                "x-epack-rollup": {
+                  "rows": "policies",
+                  "where": "/iam_change_alert",
+                  "equals": true
+                },
+                "x-epack-empty": "No IAM change alerts",
+                "x-epack-goal": "higher",
+                "x-epack-kind": "count",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/logging/docs/alerting/log-based-alerts"
+              },
+              "channels_by_type": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "email",
+                  "sms",
+                  "pagerduty",
+                  "slack",
+                  "google_chat",
+                  "webhook",
+                  "pubsub",
+                  "other"
+                ],
+                "x-epack-level": "audit",
+                "description": "Enabled notification channels by type: email, sms, pagerduty, slack, google_chat, webhook for webhook_tokenauth and webhook_basicauth, pubsub, and other. Left out below the audit level.",
+                "x-epack-label": "Channels by type",
+                "x-epack-summary": "How many enabled notification channels of each kind the project has.",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/monitoring/support/notification-options",
+                "properties": {
+                  "email": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Enabled channels of kind email.",
+                    "x-epack-label": "email channels",
+                    "x-epack-summary": "How many enabled email channels the project has.",
+                    "x-epack-method": "Lists the project's notification channels and counts the enabled ones of this kind.",
+                    "x-epack-kind": "count",
+                    "x-epack-topic": "logging_monitoring",
+                    "x-epack-source": "https://cloud.google.com/monitoring/support/notification-options"
+                  },
+                  "sms": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Enabled channels of kind sms.",
+                    "x-epack-label": "sms channels",
+                    "x-epack-summary": "How many enabled sms channels the project has.",
+                    "x-epack-method": "Lists the project's notification channels and counts the enabled ones of this kind.",
+                    "x-epack-kind": "count",
+                    "x-epack-topic": "logging_monitoring",
+                    "x-epack-source": "https://cloud.google.com/monitoring/support/notification-options"
+                  },
+                  "pagerduty": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Enabled channels of kind pagerduty.",
+                    "x-epack-label": "pagerduty channels",
+                    "x-epack-summary": "How many enabled pagerduty channels the project has.",
+                    "x-epack-method": "Lists the project's notification channels and counts the enabled ones of this kind.",
+                    "x-epack-kind": "count",
+                    "x-epack-topic": "logging_monitoring",
+                    "x-epack-source": "https://cloud.google.com/monitoring/support/notification-options"
+                  },
+                  "slack": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Enabled channels of kind slack.",
+                    "x-epack-label": "slack channels",
+                    "x-epack-summary": "How many enabled slack channels the project has.",
+                    "x-epack-method": "Lists the project's notification channels and counts the enabled ones of this kind.",
+                    "x-epack-kind": "count",
+                    "x-epack-topic": "logging_monitoring",
+                    "x-epack-source": "https://cloud.google.com/monitoring/support/notification-options"
+                  },
+                  "google_chat": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Enabled channels of kind google_chat.",
+                    "x-epack-label": "google_chat channels",
+                    "x-epack-summary": "How many enabled google_chat channels the project has.",
+                    "x-epack-method": "Lists the project's notification channels and counts the enabled ones of this kind.",
+                    "x-epack-kind": "count",
+                    "x-epack-topic": "logging_monitoring",
+                    "x-epack-source": "https://cloud.google.com/monitoring/support/notification-options"
+                  },
+                  "webhook": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Enabled channels of kind webhook.",
+                    "x-epack-label": "webhook channels",
+                    "x-epack-summary": "How many enabled webhook channels the project has.",
+                    "x-epack-method": "Lists the project's notification channels and counts the enabled ones of this kind.",
+                    "x-epack-kind": "count",
+                    "x-epack-topic": "logging_monitoring",
+                    "x-epack-source": "https://cloud.google.com/monitoring/support/notification-options"
+                  },
+                  "pubsub": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Enabled channels of kind pubsub.",
+                    "x-epack-label": "pubsub channels",
+                    "x-epack-summary": "How many enabled pubsub channels the project has.",
+                    "x-epack-method": "Lists the project's notification channels and counts the enabled ones of this kind.",
+                    "x-epack-kind": "count",
+                    "x-epack-topic": "logging_monitoring",
+                    "x-epack-source": "https://cloud.google.com/monitoring/support/notification-options"
+                  },
+                  "other": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Enabled channels of kind other.",
+                    "x-epack-label": "other channels",
+                    "x-epack-summary": "How many enabled other channels the project has.",
+                    "x-epack-method": "Lists the project's notification channels and counts the enabled ones of this kind.",
+                    "x-epack-kind": "count",
+                    "x-epack-topic": "logging_monitoring",
+                    "x-epack-source": "https://cloud.google.com/monitoring/support/notification-options"
+                  }
+                }
+              },
+              "unverified_channel_count": {
+                "type": "integer",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "description": "Channels whose verificationStatus is UNVERIFIED. Left out below the audit level.",
+                "x-epack-label": "Unverified channels",
+                "x-epack-summary": "How many notification channels wait for verification and deliver nothing.",
+                "x-epack-method": "Lists the project's notification channels and counts those whose verificationStatus is UNVERIFIED.",
+                "x-epack-empty": "No unverified channels",
+                "x-epack-goal": "zero",
+                "x-epack-kind": "count",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/monitoring/support/notification-options"
+              },
+              "policies": {
+                "type": "array",
+                "x-epack-level": "audit",
+                "description": "One row per alert policy, by its ID. Left out below the audit level. A policy's display name, documentation and filters are never read into the artifact.",
+                "x-epack-label": "Alert policies",
+                "x-epack-summary": "Each alert policy, whether it is on, reaches a person, watches logs and watches IAM changes.",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/monitoring/api/ref_v3/rest/v3/projects.alertPolicies",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "enabled"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "The policy's ID, the last part of its name.",
+                      "x-epack-label": "Policy",
+                      "x-epack-summary": "The alert policy's ID.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/monitoring/api/ref_v3/rest/v3/projects.alertPolicies"
+                    },
+                    "enabled": {
+                      "type": "boolean",
+                      "description": "The policy's enabled field.",
+                      "x-epack-label": "Enabled",
+                      "x-epack-summary": "Whether the policy is on.",
+                      "x-epack-method": "Reads the policy's enabled field.",
+                      "x-epack-on": "On",
+                      "x-epack-off": "Off",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "logging_monitoring",
+                      "x-epack-source": "https://cloud.google.com/monitoring/api/ref_v3/rest/v3/projects.alertPolicies"
+                    },
+                    "reaches_person": {
+                      "type": "boolean",
+                      "description": "True when the policy is enabled and sends to an enabled channel that is verified or needs no verification and isn't Pub/Sub. Left out, with a gap, when a channel could not be judged.",
+                      "x-epack-label": "Reaches a person",
+                      "x-epack-summary": "Whether the alert sends to someone.",
+                      "x-epack-method": "Is true when the policy is enabled and names an enabled, verified or verification-free channel that isn't Pub/Sub.",
+                      "x-epack-goal": true,
+                      "x-epack-on": "Reaches a person",
+                      "x-epack-off": "Reaches no one",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "logging_monitoring",
+                      "x-epack-source": "https://cloud.google.com/monitoring/api/ref_v3/rest/v3/projects.alertPolicies"
+                    },
+                    "watches_logs": {
+                      "type": "boolean",
+                      "description": "True when the policy has a log-match condition, or a threshold or absence condition on a log-based metric. Left out, with a gap, when a condition is a query or of a kind the collector doesn't read.",
+                      "x-epack-label": "Watches logs",
+                      "x-epack-summary": "Whether the alert fires on log entries.",
+                      "x-epack-method": "Is true when a condition is a log-match condition or names a logging.googleapis.com/user metric.",
+                      "x-epack-on": "Watches logs",
+                      "x-epack-off": "Doesn't watch logs",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "logging_monitoring",
+                      "x-epack-source": "https://cloud.google.com/monitoring/api/ref_v3/rest/v3/projects.alertPolicies"
+                    },
+                    "iam_change_alert": {
+                      "type": "boolean",
+                      "description": "True when the policy reaches a person and a condition matches SetIamPolicy entries, in its log filter or in the filter of the log-based metric it reads. Left out, with a gap, when that could not be judged.",
+                      "x-epack-label": "IAM change alert",
+                      "x-epack-summary": "Whether the alert reaches someone when an IAM policy changes.",
+                      "x-epack-method": "Is true when the policy reaches a person and its log filter, or its log-based metric's filter, compares protoPayload.methodName to SetIamPolicy in terms joined by AND.",
+                      "x-epack-goal": true,
+                      "x-epack-on": "Watches IAM",
+                      "x-epack-off": "Doesn't watch IAM",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "logging_monitoring",
+                      "x-epack-source": "https://cloud.google.com/logging/docs/alerting/log-based-alerts"
+                    }
+                  }
+                }
               }
             }
           },

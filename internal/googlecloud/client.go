@@ -25,10 +25,13 @@ var APIHosts = []string{
 	"cloudidentity.googleapis.com",
 	"cloudresourcemanager.googleapis.com",
 	"compute.googleapis.com",
+	"essentialcontacts.googleapis.com",
 	"iam.googleapis.com",
 	"iamcredentials.googleapis.com",
 	"logging.googleapis.com",
+	"monitoring.googleapis.com",
 	"orgpolicy.googleapis.com",
+	"securitycenter.googleapis.com",
 	"securitycentermanagement.googleapis.com",
 	"sqladmin.googleapis.com",
 	"storage.googleapis.com",
@@ -85,12 +88,24 @@ type Unreadable struct {
 
 func (u Unreadable) Error() string { return u.Problem }
 
+// TooLarge is the error for a list the collector stops reading at its own
+// limit. What the list feeds is left out with a too_large gap.
+type TooLarge struct {
+	Problem string
+}
+
+func (t TooLarge) Error() string { return t.Problem }
+
 // answerError ties what an answer lacks, or holds that the collector cannot
 // evaluate, to the call that returned it.
 func answerError(resp *http.Response, op string, err error) error {
 	var u Unreadable
 	if errors.As(err, &u) {
 		return componentsdk.ResponseError(resp, componentsdk.CodeError(componentsdk.CodeNotRead, fmt.Errorf("%s: the response %s", op, u.Problem)))
+	}
+	var t TooLarge
+	if errors.As(err, &t) {
+		return componentsdk.ResponseError(resp, componentsdk.CodeError(componentsdk.CodeTooLarge, fmt.Errorf("%s: %s", op, t.Problem)))
 	}
 	return componentsdk.ResponseError(resp, invalidResponse(op, err.Error()))
 }
@@ -111,6 +126,24 @@ func (c *Client) List(ctx context.Context, op, rawURL, key string, each func(jso
 // what the list lacks, and ListChecked returns it as an invalid_response
 // error tied to the call.
 func (c *Client) ListChecked(ctx context.Context, op, rawURL, key string, each func(json.RawMessage) error, check func() error) error {
+	var tied func(func(error) error) error
+	if check != nil {
+		tied = func(func(error) error) error { return check() }
+	}
+	return c.list(ctx, op, rawURL, key, func(raw json.RawMessage, _ func(error) error) error { return each(raw) }, tied)
+}
+
+// ListTying is List whose each also gets tie, which ties an error about one
+// item, such as a field it lacks that only some values need, to the call
+// that returned the item. A value left out over that item then names the
+// call, while the rest of the list is still read.
+// check, when given, is ListChecked's, and gets the last page's tie, which
+// an empty list has too.
+func (c *Client) ListTying(ctx context.Context, op, rawURL, key string, each func(raw json.RawMessage, tie func(error) error) error, check func(tie func(error) error) error) error {
+	return c.list(ctx, op, rawURL, key, each, check)
+}
+
+func (c *Client) list(ctx context.Context, op, rawURL, key string, each func(json.RawMessage, func(error) error) error, check func(func(error) error) error) error {
 	seen := map[string]bool{}
 	token := ""
 	for page := 0; ; page++ {
@@ -126,13 +159,14 @@ func (c *Client) ListChecked(ctx context.Context, op, rawURL, key string, each f
 		if err != nil {
 			return err
 		}
+		tie := func(err error) error { return answerError(resp, op, err) }
 		if raw, ok := body[key]; ok && string(raw) != "null" {
 			var pageItems []json.RawMessage
 			if err := json.Unmarshal(raw, &pageItems); err != nil {
 				return componentsdk.ResponseError(resp, invalidResponse(op, "holds "+key+" that is not a list"))
 			}
 			for _, item := range pageItems {
-				if err := each(item); err != nil {
+				if err := each(item, tie); err != nil {
 					return answerError(resp, op, err)
 				}
 			}
@@ -145,10 +179,53 @@ func (c *Client) ListChecked(ctx context.Context, op, rawURL, key string, each f
 		}
 		if next == "" {
 			if check != nil {
-				if err := check(); err != nil {
+				if err := check(tie); err != nil {
 					return answerError(resp, op, err)
 				}
 			}
+			return nil
+		}
+		if seen[next] {
+			return componentsdk.ResponseError(resp, invalidResponse(op, "repeats a page token"))
+		}
+		seen[next] = true
+		token = next
+	}
+}
+
+// PostList is List for a list read with POST, such as Cloud Logging's
+// entries.list, whose next page is asked for with pageToken in the body.
+// body returns the request for a page token, "" for the first page.
+func (c *Client) PostList(ctx context.Context, op, rawURL, key string, body func(pageToken string) any, each func(json.RawMessage) error) error {
+	seen := map[string]bool{}
+	token := ""
+	for page := 0; ; page++ {
+		if page == maxPages {
+			return componentsdk.CodeError(componentsdk.CodeTooLarge, fmt.Errorf("%s: more than %d pages", op, maxPages))
+		}
+		var answer map[string]json.RawMessage
+		resp, err := c.do(ctx, op, http.MethodPost, rawURL, body(token), &answer)
+		if err != nil {
+			return err
+		}
+		if raw, ok := answer[key]; ok && string(raw) != "null" {
+			var pageItems []json.RawMessage
+			if err := json.Unmarshal(raw, &pageItems); err != nil {
+				return componentsdk.ResponseError(resp, invalidResponse(op, "holds "+key+" that is not a list"))
+			}
+			for _, item := range pageItems {
+				if err := each(item); err != nil {
+					return answerError(resp, op, err)
+				}
+			}
+		}
+		var next string
+		if raw, ok := answer["nextPageToken"]; ok && string(raw) != "null" {
+			if err := json.Unmarshal(raw, &next); err != nil {
+				return componentsdk.ResponseError(resp, invalidResponse(op, "holds a nextPageToken that is not a string"))
+			}
+		}
+		if next == "" {
 			return nil
 		}
 		if seen[next] {
@@ -247,7 +324,7 @@ func send(client *http.Client, req *http.Request, op string, out any) (*http.Res
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBytes))
-		return resp, componentsdk.ResponseError(resp, &APIError{StatusCode: resp.StatusCode, Reason: reason(raw), Header: resp.Header})
+		return resp, componentsdk.ResponseError(resp, &APIError{StatusCode: resp.StatusCode, Reason: reason(raw), Header: resp.Header, securityCenterOff: securityCenterOff(resp.StatusCode, raw)})
 	}
 	if out == nil {
 		return resp, nil
@@ -329,6 +406,9 @@ type APIError struct {
 	StatusCode int
 	Reason     string
 	Header     http.Header
+	// securityCenterOff marks Security Command Center's answer for a
+	// project where it isn't on, which carries no reason code.
+	securityCenterOff bool
 }
 
 func (e *APIError) Error() string {
@@ -342,6 +422,29 @@ func (e *APIError) Error() string {
 // code, such as permission_denied for a 403 or rate_limited for a 429.
 func (e *APIError) HTTPStatus() int         { return e.StatusCode }
 func (e *APIError) HTTPHeader() http.Header { return e.Header }
+
+// SecurityCenterOff reports whether err is Security Command Center's
+// answer for a project where neither its Standard nor its Premium tier is
+// on: a 400 INVALID_ARGUMENT whose message says its Legacy tier was
+// disabled, with no reason code.
+func SecurityCenterOff(err error) bool {
+	var apiErr *APIError
+	return errors.As(err, &apiErr) && apiErr.securityCenterOff
+}
+
+func securityCenterOff(status int, body []byte) bool {
+	if status != http.StatusBadRequest {
+		return false
+	}
+	var e struct {
+		Error struct {
+			Status  string `json:"status"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	return json.Unmarshal(body, &e) == nil && e.Error.Status == "INVALID_ARGUMENT" &&
+		strings.Contains(e.Error.Message, "Security Command Center Legacy has been permanently disabled")
+}
 
 // ServiceDisabled reports whether err is Google's answer that the API is
 // turned off for the project the call reads.

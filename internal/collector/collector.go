@@ -53,6 +53,13 @@ func collect(ctx componentsdk.CollectorContext, client *googlecloud.Client, cfg 
 	})
 	step.End()
 
+	retention, step := componentsdk.StartCollectorStep(ctx, "log_retention", "Reading log buckets and where the sinks keep logs")
+	eachProject(reads, cfg.ParallelReads, func(i int, r projectRead) {
+		logs, err := readLogBuckets(retention.Context(), client, r.id)
+		projectLogRetention(level, gaps, i, r, out.Projects[i].Logging, logs, err, storage[i])
+	})
+	step.End()
+
 	firewalls, step := componentsdk.StartCollectorStep(ctx, "network", "Reading firewall rules and network firewall policies")
 	eachProject(reads, cfg.ParallelReads, func(i int, r projectRead) {
 		out.Projects[i].Network = projectNetwork(level, gaps, i, readNetwork(firewalls.Context(), client, r.id))
@@ -70,6 +77,19 @@ func collect(ctx componentsdk.CollectorContext, client *googlecloud.Client, cfg 
 	threats, step := componentsdk.StartCollectorStep(ctx, "threat_detection", "Reading Event Threat Detection's state")
 	eachProject(reads, cfg.ParallelReads, func(i int, r projectRead) {
 		out.Projects[i].ThreatDetection = projectThreatDetection(threats.Context(), client, gaps, i, r.id)
+	})
+	step.End()
+
+	alerts, step := componentsdk.StartCollectorStep(ctx, "alerting", "Reading alert policies, notification channels, log-based metrics and security contacts")
+	contacts := &contactLevels{client: client}
+	eachProject(reads, cfg.ParallelReads, func(i int, r projectRead) {
+		out.Projects[i].Alerting = projectAlerting(alerts.Context(), level, client, contacts, gaps, i, r)
+	})
+	step.End()
+
+	findings, step := componentsdk.StartCollectorStep(ctx, "findings", "Reading open Security Command Center findings")
+	eachProject(reads, cfg.ParallelReads, func(i int, r projectRead) {
+		out.Projects[i].Findings = projectFindings(findings.Context(), level, client, gaps, i, r.id, now)
 	})
 	step.End()
 
@@ -98,6 +118,28 @@ func collect(ctx componentsdk.CollectorContext, client *googlecloud.Client, cfg 
 		}
 	}
 	out.Access = accessSummary(level, gaps, "/access", totals, domain, domainErr)
+	step.End()
+
+	changes, step := componentsdk.StartCollectorStep(ctx, "role_changes", "Reading role changes from the Admin Activity audit logs")
+	since := windowStart(now, cfg.EventsDays)
+	eachProject(reads, cfg.ParallelReads, func(i int, r projectRead) {
+		at := rowPointer("/projects", i, "role_changes")
+		read, err := readRoleChanges(changes.Context(), client, projectScope(r.id), since)
+		if err != nil {
+			gaps.notCollected(err, at, roleChangeGap(err)...)
+			return
+		}
+		out.Projects[i].RoleChanges = roleChangeSummary(changes.Context(), level, perms, gaps, at, cfg.EventsDays, read)
+	})
+	if org := out.Organization.org; org != nil {
+		read, err := readAncestorRoleChanges(changes.Context(), client, reads, cfg.ParallelReads, since)
+		switch {
+		case err != nil:
+			gaps.notCollected(err, "/organization/role_changes", roleChangeGap(err)...)
+		case read != nil:
+			org.RoleChanges = roleChangeSummary(changes.Context(), level, perms, gaps, "/organization/role_changes", cfg.EventsDays, *read)
+		}
+	}
 	step.End()
 
 	machines, step := componentsdk.StartCollectorStep(ctx, "credentials", "Reading service accounts, their keys, and API keys")
@@ -182,6 +224,9 @@ func projectRows(level componentsdk.Level, gaps gapLog, reads []projectRead) []P
 			gaps.notCollected(r.err, at("network"))
 			gaps.notCollected(r.err, at("database"))
 			gaps.notCollected(r.err, at("threat_detection"))
+			gaps.notCollected(r.err, at("role_changes"))
+			gaps.notCollected(r.err, at("findings"))
+			gaps.notCollected(r.err, at("alerting"))
 			gaps.notCollected(r.err, at("access"))
 			gaps.notCollected(r.err, at("credentials"))
 			if audit {

@@ -171,37 +171,32 @@ var simRecordingVocabulary = []string{
 // simRecordingKnown lists the ways the simulator's answers for the sandbox
 // roster are known to differ from the recording, with why each is left.
 var simRecordingKnown = map[string]string{
-	"GET cloudidentity.googleapis.com/v1/groups/sandbox-google-cloud-group-id/memberships:searchTransitiveMemberships?pageSize=500: only recorded (recorded 200, simulated nothing)": simRecordingGroup,
-	"GET cloudidentity.googleapis.com/v1/groups:lookup?groupKey.id=user21@example.com: only recorded (recorded 200, simulated nothing)":                                              simRecordingGroup,
-	"GET compute.googleapis.com/compute/v1/projects/epack-sbx-main/global/firewalls items[].destinationRanges: missing (recorded list, simulated nothing)":                           simRecordingUncounted,
-	"GET compute.googleapis.com/compute/v1/projects/epack-sbx-main/global/firewalls items[].direction: values (recorded EGRESS, simulated nothing)":                                  simRecordingUncounted,
-	"GET iam.googleapis.com/v1/organizations/123456789012/roles/epackSandboxIpFilterExempt: only recorded (recorded 200, simulated nothing)":                                         simRecordingOrgRoles,
-	"GET iam.googleapis.com/v1/projects/epack-sbx-main/serviceAccounts/user14@example.com/keys?keyTypes=USER_MANAGED: only recorded (recorded 200, simulated nothing)":               simRecordingAccounts,
-	"GET iam.googleapis.com/v1/projects/epack-sbx-main/serviceAccounts/user29@example.com/keys?keyTypes=USER_MANAGED: only recorded (recorded 200, simulated nothing)":               simRecordingAccounts,
-	"GET iam.googleapis.com/v1/projects/epack-sbx-main/serviceAccounts/user30@example.com/keys?keyTypes=USER_MANAGED: only recorded (recorded 200, simulated nothing)":               simRecordingAccounts,
-	"GET iam.googleapis.com/v1/projects/epack-sbx-main/serviceAccounts/user6@example.com/keys?keyTypes=USER_MANAGED: only recorded (recorded 200, simulated nothing)":                simRecordingAccounts,
-	"GET iam.googleapis.com/v1/projects/epack-sbx-main/serviceAccounts/user8@example.com/keys?keyTypes=USER_MANAGED: only recorded (recorded 200, simulated nothing)":                simRecordingAccounts,
-	"GET iam.googleapis.com/v1/projects/epack-sbx-secured/serviceAccounts/user22@example.com/keys?keyTypes=USER_MANAGED: only recorded (recorded 200, simulated nothing)":            simRecordingAccounts,
-	"GET iam.googleapis.com/v1/projects/epack-sbx-secured/serviceAccounts/user32@example.com/keys?keyTypes=USER_MANAGED: only recorded (recorded 200, simulated nothing)":            simRecordingAccounts,
-	"GET iam.googleapis.com/v1/roles/accesscontextmanager.policyAdmin: only recorded (recorded 200, simulated nothing)":                                                              simRecordingOrgRoles,
-	"GET iam.googleapis.com/v1/roles/iam.organizationRoleAdmin: only recorded (recorded 200, simulated nothing)":                                                                     simRecordingOrgRoles,
-	"GET iam.googleapis.com/v1/roles/iam.workloadIdentityPoolAdmin: only recorded (recorded 200, simulated nothing)":                                                                 simRecordingOrgRoles,
-	"GET iam.googleapis.com/v1/roles/orgpolicy.policyAdmin: only recorded (recorded 200, simulated nothing)":                                                                         simRecordingOrgRoles,
-	"GET iam.googleapis.com/v1/roles/resourcemanager.folderAdmin: only recorded (recorded 200, simulated nothing)":                                                                   simRecordingOrgRoles,
-	"GET iam.googleapis.com/v1/roles/resourcemanager.folderEditor: only recorded (recorded 200, simulated nothing)":                                                                  simRecordingOrgRoles,
-	"GET iam.googleapis.com/v1/roles/resourcemanager.projectCreator: only recorded (recorded 200, simulated nothing)":                                                                simRecordingOrgRoles,
-	"GET iam.googleapis.com/v1/roles/securitycenter.admin: only recorded (recorded 200, simulated nothing)":                                                                          simRecordingOrgRoles,
-	"POST cloudresourcemanager.googleapis.com/v3/folders/142811490650:getIamPolicy bindings: missing (recorded list, simulated nothing)":                                             simRecordingFolder,
+	"GET cloudasset.googleapis.com/v1/projects/epack-sbx-main:searchAllIamPolicies?pageSize=500 results[].policy.bindings[].condition: missing (recorded object, simulated nothing)":    simRecordingConditions,
+	"GET cloudasset.googleapis.com/v1/projects/epack-sbx-secured:searchAllIamPolicies?pageSize=500 results[].policy.bindings[].condition: missing (recorded object, simulated nothing)": simRecordingConditions,
+	"GET cloudidentity.googleapis.com/v1/groups/sandbox-google-cloud-group-id/memberships:searchTransitiveMemberships?pageSize=500: only recorded (recorded 200, simulated nothing)":    simRecordingGroup,
+	"GET cloudidentity.googleapis.com/v1/groups:lookup?groupKey.id=user22@example.com: only recorded (recorded 200, simulated nothing)":                                                 simRecordingGroup,
+	"GET compute.googleapis.com/compute/v1/projects/epack-sbx-main/global/firewalls items[].destinationRanges: missing (recorded list, simulated nothing)":                              simRecordingUncounted,
+	"GET compute.googleapis.com/compute/v1/projects/epack-sbx-main/global/firewalls items[].direction: values (recorded EGRESS, simulated nothing)":                                     simRecordingUncounted,
+	"GET iam.googleapis.com/v1/projects/epack-sbx-main/serviceAccounts/user14@example.com/keys?keyTypes=USER_MANAGED: only recorded (recorded 200, simulated nothing)":                  simRecordingAccounts,
+	"GET iam.googleapis.com/v1/projects/epack-sbx-main/serviceAccounts/user31@example.com/keys?keyTypes=USER_MANAGED: only recorded (recorded 200, simulated nothing)":                  simRecordingAccounts,
+	"GET iam.googleapis.com/v1/projects/epack-sbx-main/serviceAccounts/user32@example.com/keys?keyTypes=USER_MANAGED: only recorded (recorded 200, simulated nothing)":                  simRecordingAccounts,
+	"GET iam.googleapis.com/v1/projects/epack-sbx-main/serviceAccounts/user6@example.com/keys?keyTypes=USER_MANAGED: only recorded (recorded 200, simulated nothing)":                   simRecordingAccounts,
+	"GET iam.googleapis.com/v1/projects/epack-sbx-main/serviceAccounts/user8@example.com/keys?keyTypes=USER_MANAGED: only recorded (recorded 200, simulated nothing)":                   simRecordingAccounts,
+	"GET iam.googleapis.com/v1/projects/epack-sbx-secured/serviceAccounts/user23@example.com/keys?keyTypes=USER_MANAGED: only recorded (recorded 200, simulated nothing)":               simRecordingAccounts,
+	"GET iam.googleapis.com/v1/projects/epack-sbx-secured/serviceAccounts/user34@example.com/keys?keyTypes=USER_MANAGED: only recorded (recorded 200, simulated nothing)":               simRecordingAccounts,
+	"GET iam.googleapis.com/v1/roles/resourcemanager.folderEditor: only recorded (recorded 200, simulated nothing)":                                                                     simRecordingOrgRoles,
+	"POST cloudresourcemanager.googleapis.com/v3/folders/142811490650:getIamPolicy bindings: missing (recorded list, simulated nothing)":                                                simRecordingFolder,
 }
 
 // Why the simulator's answers for the sandbox roster differ from the
 // recording.
 const (
-	simRecordingGroup     = "The recording names the group by its scrubbed address and a fake ID, and the simulator by its roster key."
-	simRecordingAccounts  = "The recording names the service accounts by scrubbed addresses, and the simulator by their roster keys and project."
-	simRecordingOrgRoles  = "The super admin holds these on the organization, granted by hand (checklist step 3, the roster's grants_by_hand), so its cloud_access gives them on no project and the simulator grants none of them."
-	simRecordingUncounted = "The disabled and egress rules are in the roster's firewall_rules_not_counted, which the roster v1 format has no field for, and they count toward no value."
-	simRecordingFolder    = "The simulator grants each person's roles on the projects, so the folder's policy keeps no binding."
+	simRecordingGroup      = "The recording names the group by its scrubbed address and a fake ID, and the simulator by its roster key."
+	simRecordingAccounts   = "The recording names the service accounts by scrubbed addresses, and the simulator by their roster keys and project."
+	simRecordingOrgRoles   = "The super admin holds this on the organization, granted by hand before the role changes' window (checklist step 3, the roster's grants_by_hand), so its cloud_access gives it on no project and the simulator grants it nowhere."
+	simRecordingConditions = "The conditional bindings are the collector's own Admin Activity log view grant and the seed script's role, both granted to identities in home (terraform/identities.tf), which the roster doesn't list."
+	simRecordingUncounted  = "The disabled and egress rules are in the roster's firewall_rules_not_counted, which the roster v1 format has no field for, and they count toward no value."
+	simRecordingFolder     = "The simulator grants each person's roles on the projects, so the folder's policy keeps no binding."
 )
 
 // TestSimulatorMatchesRecording compares the simulator's answers for the

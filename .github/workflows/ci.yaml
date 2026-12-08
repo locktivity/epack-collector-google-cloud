@@ -22,4 +22,4 @@ jobs:
       # The kit replays the whole recording in each of its fault runs, which
       # takes past Go's default 10 minutes under the race detector. Raise
       # TEST_TIMEOUT in the Makefile with it.
-      test-timeout: 30m
+      test-timeout: 60m
