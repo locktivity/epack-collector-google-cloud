@@ -1,0 +1,4 @@
+{
+  "auth_mode": "access_token",
+  "project_ids": ["epack-sbx-main"]
+}

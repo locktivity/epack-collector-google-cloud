@@ -1,0 +1,787 @@
+{
+  "version": 1,
+  "vendor": "google-cloud",
+  "source": "terraform/, seed/ and checklist.md, as expectations.yaml's notes describe them. The organization is named by 123456789012 and its domain by example.com, and its projects by epack-sbx-main, epack-sbx-secured and epack-sbx-denied, since the real ones stay out of this repository. The home project holds the collector's and the plan's identities and is not one the collector is configured to read. Each rotated key's age is one day inside the range its expectations allow.",
+  "placeholders": {
+    "SANDBOX_GOOGLE_CLOUD_ORG_ID": "123456789012",
+    "SANDBOX_GOOGLE_CLOUD_DOMAIN": "example.com",
+    "SANDBOX_GOOGLE_CLOUD_MAIN_PROJECT": "epack-sbx-main",
+    "SANDBOX_GOOGLE_CLOUD_SECURED_PROJECT": "epack-sbx-secured",
+    "SANDBOX_GOOGLE_CLOUD_DENIED_PROJECT": "epack-sbx-denied"
+  },
+  "providers": {
+    "cloud-posture": "gcp",
+    "access-posture": "gcp"
+  },
+  "accounts": {
+    "super-admin": {
+      "kind": "cloud_identity_user",
+      "enabled": true,
+      "logins": "google",
+      "cloud_access": {
+        "main": {
+          "roles": [
+            "roles/owner",
+            "roles/resourcemanager.organizationAdmin",
+            "roles/storage.admin"
+          ]
+        },
+        "secured": {
+          "roles": [
+            "roles/owner",
+            "roles/resourcemanager.organizationAdmin",
+            "roles/storage.admin"
+          ]
+        },
+        "denied": {
+          "roles": [
+            "roles/owner",
+            "roles/resourcemanager.organizationAdmin",
+            "roles/storage.admin"
+          ]
+        }
+      },
+      "case": "Checklist steps 2 and 3: the Cloud Identity sign-up's super admin, admin@ on the sandbox domain. It grants itself the organization roles terraform/ applies with, and Google makes it Owner of each project it creates.",
+      "grants_by_hand": [
+        "organization: roles/resourcemanager.organizationAdmin, roles/storage.admin (which alone can set a bucket's IP filter) and the other roles checklist step 3 lists",
+        "project main, secured and denied: roles/owner, which Google gives a project's creator",
+        "organization: organizations/123456789012/roles/epackSandboxIpFilterExempt, so Terraform can read the IP-filtered buckets (checklist step 9)"
+      ]
+    },
+    "owner-user": {
+      "kind": "cloud_identity_user",
+      "enabled": true,
+      "logins": "google",
+      "cloud_access": {
+        "main": {
+          "roles": [
+            "roles/owner"
+          ]
+        }
+      },
+      "case": "Checklist step 8 and terraform/iam.tf. Owner of main, granted on the project.",
+      "grants": [
+        {
+          "on": "project:main",
+          "role": "roles/owner"
+        }
+      ]
+    },
+    "folder-editor": {
+      "kind": "cloud_identity_user",
+      "enabled": true,
+      "logins": "google",
+      "cloud_access": {
+        "main": {
+          "roles": [
+            "roles/editor"
+          ]
+        },
+        "secured": {
+          "roles": [
+            "roles/editor"
+          ]
+        },
+        "denied": {
+          "roles": [
+            "roles/editor"
+          ]
+        }
+      },
+      "case": "Checklist step 8 and terraform/iam.tf. Editor on the sandbox folder, so on every project under it, and on none directly.",
+      "grants": [
+        {
+          "on": "folder",
+          "role": "roles/editor"
+        }
+      ]
+    },
+    "iam-admin": {
+      "kind": "cloud_identity_user",
+      "enabled": true,
+      "logins": "google",
+      "cloud_access": {
+        "main": {
+          "roles": [
+            "organizations/123456789012/roles/epackSandboxIamAdmin"
+          ]
+        },
+        "secured": {
+          "roles": [
+            "organizations/123456789012/roles/epackSandboxIamAdmin"
+          ]
+        },
+        "denied": {
+          "roles": [
+            "organizations/123456789012/roles/epackSandboxIamAdmin"
+          ]
+        }
+      },
+      "case": "Checklist step 8 and terraform/iam.tf. A custom organization role that holds only resourcemanager.projects.getIamPolicy and setIamPolicy, granted on the organization. An admin only because the collector reads the role's permissions.",
+      "grants": [
+        {
+          "on": "organization",
+          "role": "organizations/123456789012/roles/epackSandboxIamAdmin"
+        }
+      ]
+    },
+    "viewer": {
+      "kind": "cloud_identity_user",
+      "enabled": true,
+      "logins": "google",
+      "cloud_access": {
+        "main": {
+          "roles": [
+            "roles/viewer"
+          ]
+        }
+      },
+      "case": "Checklist step 8 and terraform/iam.tf. Viewer on main: a member, not an admin.",
+      "grants": [
+        {
+          "on": "project:main",
+          "role": "roles/viewer"
+        }
+      ]
+    },
+    "bucket-reader": {
+      "kind": "cloud_identity_user",
+      "enabled": true,
+      "logins": "google",
+      "cloud_access": {
+        "main": {
+          "partial_roles": [
+            "roles/storage.objectViewer"
+          ]
+        }
+      },
+      "case": "Checklist step 8 and terraform/storage.tf. Storage Object Viewer on the inherited-private bucket only: a member of main through a resource's policy, never an admin.",
+      "grants": [
+        {
+          "on": "bucket:main/inherited-private",
+          "role": "roles/storage.objectViewer"
+        }
+      ]
+    },
+    "group-member-1": {
+      "kind": "cloud_identity_user",
+      "enabled": true,
+      "logins": "google",
+      "case": "Checklist step 8. In the sandbox-admins group, with no role of its own."
+    },
+    "group-member-2": {
+      "kind": "cloud_identity_user",
+      "enabled": true,
+      "logins": "google",
+      "case": "Checklist step 8. In the sandbox-admins group, with no role of its own."
+    },
+    "unassigned": {
+      "kind": "cloud_identity_user",
+      "enabled": true,
+      "logins": "google",
+      "case": "Checklist step 8. In the directory with no role anywhere, so in no project's members."
+    },
+    "external-viewer": {
+      "kind": "consumer_google_account",
+      "enabled": true,
+      "logins": "google",
+      "cloud_access": {
+        "main": {
+          "roles": [
+            "roles/viewer"
+          ]
+        }
+      },
+      "case": "Checklist step 5 and terraform/iam.tf. A Google account outside the organization (spec open question 6), Viewer on main: an external member.",
+      "grants": [
+        {
+          "on": "project:main",
+          "role": "roles/viewer"
+        }
+      ]
+    }
+  },
+  "groups": {
+    "sandbox-admins": {
+      "members": [
+        "group-member-1",
+        "group-member-2"
+      ],
+      "cloud_access": {
+        "secured": {
+          "roles": [
+            "roles/editor"
+          ]
+        }
+      },
+      "case": "Checklist step 8 and terraform/iam.tf. A Cloud Identity group, Editor on secured. The collector reads its members only with Groups Reader (checklist step 12).",
+      "grants": [
+        {
+          "on": "project:secured",
+          "role": "roles/editor"
+        }
+      ]
+    }
+  },
+  "security_groups": {
+    "main/allow-ssh-world": {
+      "cloud_account": "main",
+      "case": "terraform/network.tf. SSH from any IPv4 address.",
+      "rules": {
+        "rule": {
+          "direction": "inbound",
+          "access": "allow",
+          "protocol": "tcp",
+          "ports": [
+            "22"
+          ],
+          "sources": [
+            "0.0.0.0/0"
+          ],
+          "priority": 1000
+        }
+      },
+      "kind": "vpc_firewall_rule"
+    },
+    "main/allow-rdp-world-v6": {
+      "cloud_account": "main",
+      "case": "terraform/network.tf. RDP from any IPv6 address.",
+      "rules": {
+        "rule": {
+          "direction": "inbound",
+          "access": "allow",
+          "protocol": "tcp",
+          "ports": [
+            "3389"
+          ],
+          "sources": [
+            "::/0"
+          ],
+          "priority": 1000
+        }
+      },
+      "kind": "vpc_firewall_rule"
+    },
+    "main/allow-all-world": {
+      "cloud_account": "main",
+      "case": "terraform/network.tf. Every protocol and port from any IPv4 address, so open to both.",
+      "rules": {
+        "rule": {
+          "direction": "inbound",
+          "access": "allow",
+          "protocol": "all",
+          "ports": [
+            "*"
+          ],
+          "sources": [
+            "0.0.0.0/0"
+          ],
+          "priority": 1000
+        }
+      },
+      "kind": "vpc_firewall_rule"
+    },
+    "main/allow-tcp-20-25-world": {
+      "cloud_account": "main",
+      "case": "terraform/network.tf. A port range from anywhere that holds SSH.",
+      "rules": {
+        "rule": {
+          "direction": "inbound",
+          "access": "allow",
+          "protocol": "tcp",
+          "ports": [
+            "20-25"
+          ],
+          "sources": [
+            "0.0.0.0/0"
+          ],
+          "priority": 1000
+        }
+      },
+      "kind": "vpc_firewall_rule"
+    },
+    "main/allow-ssh-listed": {
+      "cloud_account": "main",
+      "case": "terraform/network.tf. SSH from one documentation range only.",
+      "rules": {
+        "rule": {
+          "direction": "inbound",
+          "access": "allow",
+          "protocol": "tcp",
+          "ports": [
+            "22"
+          ],
+          "sources": [
+            "203.0.113.0/24"
+          ],
+          "priority": 1000
+        }
+      },
+      "kind": "vpc_firewall_rule"
+    },
+    "main/allow-ssh-tags": {
+      "cloud_account": "main",
+      "case": "terraform/network.tf. SSH from instances tagged bastion, with no source range, so no internet address matches.",
+      "rules": {
+        "rule": {
+          "direction": "inbound",
+          "access": "allow",
+          "protocol": "tcp",
+          "ports": [
+            "22"
+          ],
+          "sources": [
+            "tag:bastion"
+          ],
+          "priority": 1000
+        }
+      },
+      "kind": "vpc_firewall_rule"
+    },
+    "main/deny-ssh-world": {
+      "cloud_account": "main",
+      "case": "terraform/network.tf. A deny rule judged on its own: it opens nothing, and it does not close allow-ssh-world, since each rule is its own security group.",
+      "rules": {
+        "rule": {
+          "direction": "inbound",
+          "access": "deny",
+          "protocol": "tcp",
+          "ports": [
+            "22"
+          ],
+          "sources": [
+            "0.0.0.0/0"
+          ],
+          "priority": 100
+        }
+      },
+      "kind": "vpc_firewall_rule"
+    },
+    "main/sandbox-policy": {
+      "cloud_account": "main",
+      "case": "terraform/network.tf. A global network firewall policy attached to sandbox-vpc. Its deny for RDP comes before its allow, so RDP is closed. SSH is allowed from anywhere.",
+      "rules": {
+        "deny-rdp": {
+          "direction": "inbound",
+          "access": "deny",
+          "protocol": "tcp",
+          "ports": [
+            "3389"
+          ],
+          "sources": [
+            "0.0.0.0/0"
+          ],
+          "priority": 500
+        },
+        "allow-rdp": {
+          "direction": "inbound",
+          "access": "allow",
+          "protocol": "tcp",
+          "ports": [
+            "3389"
+          ],
+          "sources": [
+            "0.0.0.0/0"
+          ],
+          "priority": 1000
+        },
+        "allow-ssh": {
+          "direction": "inbound",
+          "access": "allow",
+          "protocol": "tcp",
+          "ports": [
+            "22"
+          ],
+          "sources": [
+            "0.0.0.0/0"
+          ],
+          "priority": 1100
+        }
+      },
+      "kind": "network_firewall_policy"
+    }
+  },
+  "firewall_rules_not_counted": {
+    "main/allow-ssh-world-disabled": {
+      "direction": "inbound",
+      "access": "allow",
+      "protocol": "tcp",
+      "ports": [
+        "22"
+      ],
+      "sources": [
+        "0.0.0.0/0"
+      ],
+      "disabled": true,
+      "case": "terraform/network.tf. SSH from anywhere, disabled, so not a security group."
+    },
+    "main/allow-ssh-egress": {
+      "direction": "outbound",
+      "access": "allow",
+      "protocol": "tcp",
+      "ports": [
+        "22"
+      ],
+      "sources": [
+        "0.0.0.0/0"
+      ],
+      "case": "terraform/network.tf. An egress rule to port 22 anywhere, so not a security group."
+    }
+  },
+  "storage": {
+    "main/enforced-cmek-filtered": {
+      "cloud_account": "main",
+      "key_source": "cmek",
+      "anonymous_access": false,
+      "network_access": "ip_filter",
+      "allowed_sources": [
+        "203.0.113.0/24"
+      ],
+      "case": "terraform/storage.tf. Public access prevention enforced on the bucket, a customer-managed key from terraform/kms.tf, and IP filtering that allows one documentation range.",
+      "public_access_prevention": "enforced"
+    },
+    "main/filter-world": {
+      "cloud_account": "main",
+      "key_source": "google_default",
+      "anonymous_access": false,
+      "network_access": "ip_filter",
+      "allowed_sources": [
+        "0.0.0.0/0"
+      ],
+      "case": "terraform/storage.tf. Public access prevention enforced, and IP filtering on but allowing every IPv4 address, so not restricted.",
+      "public_access_prevention": "enforced"
+    },
+    "main/inherited-public": {
+      "cloud_account": "main",
+      "key_source": "google_default",
+      "anonymous_access": true,
+      "network_access": "public_endpoint",
+      "case": "terraform/storage.tf. Public access prevention inherited from main's project policy, which does not enforce it, and allUsers holds Storage Object Viewer. The bucket is empty.",
+      "public_access_prevention": "inherited",
+      "public_grant": "allUsers"
+    },
+    "main/inherited-private": {
+      "cloud_account": "main",
+      "key_source": "google_default",
+      "anonymous_access": true,
+      "network_access": "public_endpoint",
+      "case": "terraform/storage.tf. Public access prevention inherited and not enforced, with no public grant, so anyone who can set its policy can make it public. bucket-reader holds Storage Object Viewer on it. Inside main's dry-run perimeter, which restricts nothing.",
+      "public_access_prevention": "inherited"
+    },
+    "secured/inherited-enforced": {
+      "cloud_account": "secured",
+      "key_source": "google_default",
+      "anonymous_access": false,
+      "network_access": "public_endpoint",
+      "case": "terraform/storage.tf. Public access prevention inherited from the organization's policy, which enforces it.",
+      "public_access_prevention": "inherited"
+    }
+  },
+  "cloud": {
+    "system_type": "cloud",
+    "accounts": {
+      "main": {
+        "id": "epack-sbx-main",
+        "name": "epack-sbx-main",
+        "kind": "project",
+        "collector_access": true,
+        "regions": [
+          "us-central1"
+        ],
+        "identity_providers": {
+          "google-sign-in": {
+            "kind": "google_identity",
+            "case": "Everyone signs in to Google Cloud with a Google identity."
+          }
+        },
+        "audit_logs": {
+          "admin-activity": {
+            "enabled": true,
+            "regions": [
+              "*"
+            ],
+            "case": "Admin Activity audit logs, which Google always writes."
+          }
+        },
+        "threat_detection": [
+          "*"
+        ],
+        "case": "terraform/projects.tf, under the sandbox folder, with billing. The compliant and non-compliant cases side by side. Security Command Center Premium and Event Threat Detection are on (checklist step 11).",
+        "perimeters": {
+          "sandbox_dry_run": {
+            "dry_run": true,
+            "restricted_services": [
+              "storage.googleapis.com"
+            ],
+            "case": "terraform/perimeter.tf. A dry-run perimeter around main that would restrict Cloud Storage. It enforces nothing, so no bucket counts as restricted by it."
+          }
+        },
+        "log_sinks": {
+          "archive-off": {
+            "destination_bucket": "main/inherited-private",
+            "disabled": true,
+            "case": "terraform/logging.tf. A sink to a Cloud Storage bucket, turned off and with no filter, so it routes nothing and costs nothing. It is main's one sink besides _Required and _Default: sink_count 1, a disabled row, and an unfiltered one."
+          }
+        }
+      },
+      "secured": {
+        "id": "epack-sbx-secured",
+        "name": "epack-sbx-secured",
+        "kind": "project",
+        "collector_access": true,
+        "regions": [
+          "us-central1"
+        ],
+        "identity_providers": {
+          "google-sign-in": {
+            "kind": "google_identity",
+            "case": "Everyone signs in to Google Cloud with a Google identity."
+          }
+        },
+        "audit_logs": {
+          "admin-activity": {
+            "enabled": true,
+            "regions": [
+              "*"
+            ],
+            "case": "Admin Activity audit logs, which Google always writes."
+          }
+        },
+        "threat_detection": [],
+        "case": "terraform/projects.tf, under the sandbox folder, with billing. Compliant through the organization's defaults: Compute Engine, Cloud SQL Admin and API Keys are never enabled, and Security Command Center is off."
+      },
+      "denied": {
+        "id": "epack-sbx-denied",
+        "name": "epack-sbx-denied",
+        "kind": "project",
+        "collector_access": false,
+        "regions": [
+          "us-central1"
+        ],
+        "case": "terraform/projects.tf, under the sandbox folder, with no billing. The collector's service account holds no role on it."
+      }
+    },
+    "databases": {
+      "main/sql-private": {
+        "cloud_account": "main",
+        "key_source": "google_default",
+        "network_access": "private_ip_only",
+        "zones": 1,
+        "backup_retention_days": 7,
+        "case": "terraform/sql.tf. PostgreSQL on db-f1-micro, zonal, private IP on sandbox-vpc only, 7 retained backups, stopped.",
+        "tier": "db-f1-micro",
+        "database_version": "POSTGRES_16",
+        "activation_policy": "NEVER"
+      },
+      "main/sql-public": {
+        "cloud_account": "main",
+        "key_source": "google_default",
+        "network_access": "public_ip",
+        "allowed_sources": [
+          "0.0.0.0/0"
+        ],
+        "zones": 2,
+        "backup_retention_days": 3,
+        "case": "terraform/sql.tf. PostgreSQL on db-f1-micro, regional, a public IP with 0.0.0.0/0 authorized, 3 retained backups, stopped.",
+        "tier": "db-f1-micro",
+        "database_version": "POSTGRES_16",
+        "activation_policy": "NEVER"
+      }
+    },
+    "credentials": {
+      "main/sa-rotated": {
+        "cloud_account": "main",
+        "created_days_ago": 15,
+        "permissions": "roles/storage.objectViewer",
+        "case": "terraform/credentials.tf. One Google-made key, which seed/before-collect.sh replaces when it is 30 days old and whose private key it discards. It never expires and is never used. Storage Object Viewer on main.",
+        "kind": "service_account",
+        "key": "google_rotated"
+      },
+      "main/sa-old-uploaded": {
+        "cloud_account": "main",
+        "created_days_ago": 705,
+        "expires_in_days": 3312,
+        "permissions": "roles/editor",
+        "case": "terraform/credentials.tf. One uploaded key whose certificate, terraform/files/old-key-certificate.pem, is valid from 2025-01-01 to 2036-01-01, so overdue and expiring. Editor on main.",
+        "kind": "service_account",
+        "key": "uploaded"
+      },
+      "main/sa-keyless-owner": {
+        "cloud_account": "main",
+        "created_days_ago": 0,
+        "expires_in_days": 0,
+        "permissions": "roles/owner",
+        "case": "terraform/credentials.tf. No key, so nothing to rotate and nothing that outlives an hour's access token: created_days_ago and expires_in_days 0 stand for that. Owner of main, so unrestricted.",
+        "kind": "service_account"
+      },
+      "main/sa-disabled-key": {
+        "cloud_account": "main",
+        "created_days_ago": 0,
+        "expires_in_days": 0,
+        "permissions": "no-role",
+        "case": "seed/seed.sh. One key, disabled, so no active key. No role.",
+        "kind": "service_account",
+        "key": "disabled"
+      },
+      "main/sa-disabled": {
+        "cloud_account": "main",
+        "active": false,
+        "permissions": "no-role",
+        "case": "terraform/credentials.tf. A disabled service account, so not counted.",
+        "kind": "service_account",
+        "disabled": true
+      },
+      "main/compute-default": {
+        "cloud_account": "main",
+        "created_days_ago": 0,
+        "expires_in_days": 0,
+        "permissions": "no-role",
+        "case": "Google makes the Compute Engine default service account when the API is enabled. The organization's default policy gives it no role. No key. The probe confirms it is listed.",
+        "kind": "google_made_service_account"
+      },
+      "main/key-open": {
+        "cloud_account": "main",
+        "created_days_ago": 15,
+        "permissions": "api-key-unrestricted",
+        "case": "seed/before-collect.sh. An API key with no restriction, replaced when 30 days old.",
+        "kind": "api_key"
+      },
+      "main/key-limited": {
+        "cloud_account": "main",
+        "created_days_ago": 15,
+        "allowed_sources": [
+          "203.0.113.0/24"
+        ],
+        "permissions": "api-key-api-targets",
+        "case": "seed/before-collect.sh. An API key limited to one documentation range and to the Cloud Storage API, replaced when 30 days old.",
+        "kind": "api_key",
+        "api_targets": [
+          "storage.googleapis.com"
+        ]
+      },
+      "secured/sa-reader": {
+        "cloud_account": "secured",
+        "created_days_ago": 0,
+        "expires_in_days": 0,
+        "permissions": "roles/viewer",
+        "case": "terraform/credentials.tf. No key. Viewer on secured.",
+        "kind": "service_account"
+      },
+      "secured/compute-default": {
+        "cloud_account": "secured",
+        "created_days_ago": 0,
+        "expires_in_days": 0,
+        "permissions": "no-role",
+        "kind": "google_made_service_account",
+        "case": "Google made the Compute Engine default service account while Compute Engine was briefly on in secured during the first apply (checklist step 7), and it stayed when the API was turned off. The organization's default policy gives it no role. No key. The 2026-12-07 recording lists it."
+      }
+    }
+  },
+  "audit_configs": {
+    "organization": {
+      "log_types": [
+        "DATA_READ"
+      ],
+      "case": "terraform/logging.tf. The organization turns on DATA_READ for every service, which every project inherits."
+    },
+    "folder": {
+      "log_types": [
+        "DATA_WRITE"
+      ],
+      "case": "terraform/logging.tf. The sandbox folder turns on DATA_WRITE for every service. With the organization's DATA_READ, secured, which has no audit config of its own, logs both: data_access_all_services true."
+    },
+    "main": {
+      "log_types": [
+        "DATA_READ"
+      ],
+      "exempted_credentials": [
+        "main/sa-rotated"
+      ],
+      "case": "terraform/logging.tf. main exempts one service account from DATA_READ. Exemptions add up across the hierarchy, so main does not log every read: data_access_all_services false."
+    }
+  },
+  "terms": {
+    "account_kinds": {
+      "cloud_identity_user": "member",
+      "consumer_google_account": "guest"
+    },
+    "login_methods": {
+      "google": "sso"
+    },
+    "cloud_roles": {
+      "roles/owner": "admin",
+      "roles/editor": "admin",
+      "roles/resourcemanager.organizationAdmin": "admin",
+      "organizations/123456789012/roles/epackSandboxIamAdmin": "admin",
+      "roles/viewer": "none",
+      "roles/storage.objectViewer": "none",
+      "roles/storage.admin": "none"
+    },
+    "protocols": {
+      "tcp": "tcp",
+      "all": "any"
+    },
+    "network_sources": {
+      "0.0.0.0/0": "any",
+      "::/0": "any",
+      "203.0.113.0/24": "limited",
+      "tag:bastion": "limited"
+    },
+    "key_sources": {
+      "google_default": "provider_key",
+      "cmek": "customer_key"
+    },
+    "cloud_account_kinds": {
+      "project": "account"
+    },
+    "cloud_network_access": {
+      "public_endpoint": "open",
+      "ip_filter": "limited",
+      "public_ip": "open",
+      "private_ip_only": "off"
+    },
+    "cloud_identity_providers": {
+      "google_identity": "oidc"
+    },
+    "cloud_credential_permissions": {
+      "roles/owner": "full",
+      "roles/editor": "write",
+      "roles/viewer": "read",
+      "roles/storage.objectViewer": "read",
+      "no-role": "read",
+      "api-key-unrestricted": "full",
+      "api-key-api-targets": "write"
+    }
+  },
+  "collector_permissions": {
+    "case": "The collector's documented access, which identities.tf grants as two custom roles: project on main and secured, organization on the organization. A permission missing here shows up as a gap.",
+    "project": [
+      "apikeys.keys.list",
+      "cloudasset.assets.searchAllIamPolicies",
+      "cloudsql.instances.list",
+      "compute.firewallPolicies.list",
+      "compute.firewalls.list",
+      "compute.regionFirewallPolicies.list",
+      "iam.roles.get",
+      "iam.serviceAccountKeys.list",
+      "iam.serviceAccounts.list",
+      "logging.sinks.list",
+      "orgpolicy.policy.get",
+      "resourcemanager.projects.get",
+      "resourcemanager.projects.getIamPolicy",
+      "securitycentermanagement.securityCenterServices.get",
+      "storage.buckets.exemptFromIpFilter",
+      "storage.buckets.get",
+      "storage.buckets.getIpFilter",
+      "storage.buckets.list"
+    ],
+    "organization": [
+      "accesscontextmanager.policies.list",
+      "accesscontextmanager.servicePerimeters.list",
+      "iam.roles.get",
+      "resourcemanager.folders.getIamPolicy",
+      "resourcemanager.organizations.get",
+      "resourcemanager.organizations.getIamPolicy"
+    ]
+  }
+}

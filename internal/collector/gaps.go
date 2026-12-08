@@ -1,0 +1,53 @@
+package collector
+
+import (
+	"fmt"
+
+	"github.com/locktivity/epack/componentsdk"
+)
+
+// gapLog records each value the collector leaves out of its artifact in the
+// run's recorder. The SDK writes the gaps into the collector result, with
+// the code componentsdk.Classify gives each error and the call it came from.
+// Its methods mark themselves with Recorder.Helper, so each gap's source
+// names the line that called them.
+type gapLog struct {
+	rec *componentsdk.Recorder
+}
+
+// notCollected records the value at pointer as left out because of err.
+// opts add details, such as the permission a permission_denied gap lacks.
+func (l gapLog) notCollected(err error, pointer string, opts ...componentsdk.AdviceOption) {
+	l.rec.Helper()
+	l.rec.NotCollected(location(pointer), err, opts...)
+}
+
+// notCollectedAt records the value at, in an artifact other than the
+// detailed one, as left out because of err.
+func (l gapLog) notCollectedAt(at componentsdk.Location, err error) {
+	l.rec.Helper()
+	l.rec.NotCollected(at, err)
+}
+
+// notCollectedCode records the value at pointer as left out for a reason
+// no call's error gives, such as a value the collector cannot work out.
+func (l gapLog) notCollectedCode(code componentsdk.Code, detail, pointer string) {
+	l.rec.Helper()
+	l.rec.NotCollectedCode(location(pointer), code, detail)
+}
+
+// partial records the rollup at pointer as left out because unmeasured of
+// the items it covers could not be judged, err being the first failure.
+func (l gapLog) partial(unmeasured int, err error, pointer string) {
+	l.rec.Helper()
+	l.rec.Partial(location(pointer), unmeasured, err)
+}
+
+func location(pointer string) componentsdk.Location {
+	return componentsdk.Location{Path: artifactPath, Pointer: pointer}
+}
+
+// rowPointer is the pointer to a field of one row of a list.
+func rowPointer(list string, index int, field string) string {
+	return fmt.Sprintf("%s/%d/%s", list, index, field)
+}

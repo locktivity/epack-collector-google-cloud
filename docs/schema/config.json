@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The google-cloud collector's configuration in epack.yaml. The SDK checks it against this schema before Run, and reads the level key itself, so the key is not listed here.",
+  "type": "object",
+  "required": [
+    "project_ids",
+    "auth_mode"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "project_ids": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "The Google Cloud projects to collect from, by project ID"
+    },
+    "auth_mode": {
+      "type": "string",
+      "enum": [
+        "oidc",
+        "access_token"
+      ],
+      "description": "How the collector signs in: oidc from a GitHub Actions job through Workload Identity Federation, or access_token with a token in GOOGLE_OAUTH_ACCESS_TOKEN"
+    },
+    "workload_identity_provider": {
+      "type": "string",
+      "minLength": 1,
+      "description": "For oidc, the provider's full name: projects/NUMBER/locations/global/workloadIdentityPools/POOL/providers/PROVIDER"
+    },
+    "service_account": {
+      "type": "string",
+      "minLength": 1,
+      "description": "For oidc, the email of the read-only service account the collector acts as"
+    },
+    "parallel_reads": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 32,
+      "default": 8,
+      "description": "How many reads run at once, across the projects and their service accounts. The default, 8, keeps a 500-project organization inside the run's budget and Google's per-minute quotas. At 1 the reads run one after another."
+    }
+  }
+}

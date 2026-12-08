@@ -1,0 +1,38 @@
+{
+  "evidencepack/cloud-posture@v1": {
+    "/accounts_expected": "Counts the projects listed in project_ids.",
+    "/all_accounts_collected": "Reads each project listed in project_ids and is true when the service account could read every one.",
+    "/accounts/*/logging/audit_log_enabled": "Written as true for each project the service account can read, since Google writes the Admin Activity audit log for every project and it cannot be turned off or excluded.",
+    "/accounts/*/logging/audit_log_all_regions": "Written as true for each project the service account can read, since Cloud Audit Logs are global and record activity in every region.",
+    "/accounts/*/logging/cloudtrail_enabled": "Written as true for each project the service account can read, since Google writes the Admin Activity audit log for every project and it cannot be turned off or excluded.",
+    "/accounts/*/logging/cloudtrail_multiregion": "Written as true for each project the service account can read, since Cloud Audit Logs are global and record activity in every region.",
+    "/accounts/*/storage/encrypted_storage_resource_count": "Counts every bucket in the project's bucket list, since Google Cloud encrypts every bucket at rest, with a key Google manages or one the customer manages.",
+    "/accounts/*/storage/encryption_pct": "Written as 100 for a project with buckets, since Google Cloud encrypts every bucket at rest, with a key Google manages or one the customer manages.",
+    "/accounts/*/database/encrypted_database_count": "Counts every instance in the project's Cloud SQL instance list, since Cloud SQL encrypts every instance at rest, with a key Google manages or one the customer manages.",
+    "/accounts/*/database/encryption_pct": "Written as 100 for a project with Cloud SQL instances, since Cloud SQL encrypts every instance at rest, with a key Google manages or one the customer manages.",
+    "/accounts/*/iam/user_count": "Written as 0, since Google Cloud has no users of its own: everyone signs in with a Google identity.",
+    "/accounts/*/iam/mfa_coverage_pct": "Written as null, since Google Cloud has no users of its own to count.",
+    "/accounts/*/iam/saml_provider_count": "Written as 0, since a project trusts no SAML provider itself: Cloud Identity SSO profiles and workforce identity pools belong to the organization.",
+    "/accounts/*/iam/access_key_user_count": "Counts the project's enabled service accounts with an active user-managed key.",
+    "/accounts/*/iam/access_key_rotation_compliant_pct": "Divides the service accounts whose active keys all started within 90 days of the run by the service accounts with an active key."
+  },
+  "evidencepack/access-posture@v1": {
+    "/sign_in/sso_configured": "Written as true, since everyone signs in to Google Cloud with a Google identity.",
+    "/sign_in/sso_required": "Written as true, since Google Cloud has no sign-in other than a Google identity.",
+    "/members/sso_member_count": "Counts every member, since everyone signs in to Google Cloud with a Google identity.",
+    "/members/sso_coverage_pct": "Written as 100 when the projects have members, since everyone signs in to Google Cloud with a Google identity.",
+    "/members/local_members_present": "Google Cloud has no sign-in of its own, so no member can sign in without a Google identity and the local values are written as none.",
+    "/members/local_member_count": "Google Cloud has no sign-in of its own, so no member can sign in without a Google identity and the local values are written as none.",
+    "/members/local_mfa_member_count": "Google Cloud has no sign-in of its own, so no member can sign in without a Google identity and the local values are written as none.",
+    "/members/local_mfa_coverage_pct": "Google Cloud has no sign-in of its own, so no member can sign in without a Google identity and the local values are written as none.",
+    "/admins/local_admins_present": "Google Cloud has no sign-in of its own, so no member can sign in without a Google identity and the local values are written as none.",
+    "/admins/local_admin_count": "Google Cloud has no sign-in of its own, so no member can sign in without a Google identity and the local values are written as none.",
+    "/admins/local_mfa_admin_count": "Google Cloud has no sign-in of its own, so no member can sign in without a Google identity and the local values are written as none.",
+    "/admins/local_admin_mfa_coverage_pct": "Google Cloud has no sign-in of its own, so no member can sign in without a Google identity and the local values are written as none.",
+    "/root/root_accounts_present": "Google Cloud has no built-in root account, so the root values are written as none.",
+    "/root/root_account_count": "Google Cloud has no built-in root account, so the root values are written as none.",
+    "/root/root_mfa_account_count": "Google Cloud has no built-in root account, so the root values are written as none.",
+    "/root/root_mfa_coverage_pct": "Google Cloud has no built-in root account, so the root values are written as none.",
+    "/root/root_access_keys_present": "Google Cloud has no built-in root account, so the root values are written as none."
+  }
+}

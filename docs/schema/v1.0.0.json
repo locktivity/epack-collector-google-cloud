@@ -1,0 +1,2076 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/locktivity/epack-collector-google-cloud/docs/schema/v1.0.0.json",
+  "title": "epack-collector-google-cloud output",
+  "description": "The artifact epack-collector-google-cloud emits at artifacts/google-cloud.details.json: the organization above the configured Google Cloud projects, and each project's settings and resources. A value the collector could not read is absent, and the collector result records a gap for it. The collector checks its output against this schema when it emits.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "collected_at",
+    "projects"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0",
+      "x-epack-label": "Schema version",
+      "x-epack-summary": "Identifies the output format version.",
+      "x-epack-kind": "identifier",
+      "x-epack-topic": "context"
+    },
+    "collected_at": {
+      "type": "string",
+      "format": "date-time",
+      "x-epack-label": "Collected at",
+      "x-epack-summary": "When the collection ran.",
+      "x-epack-kind": "date",
+      "x-epack-topic": "context"
+    },
+    "organization": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "The organization the readable projects sit in. Null when none of them sits in one. Left out, with a gap, when their ancestry could not be read or they sit in more than one.",
+      "x-epack-label": "Organization",
+      "x-epack-summary": "The Google Cloud organization the projects belong to.",
+      "x-epack-null": "The projects sit in no organization.",
+      "x-epack-topic": "context",
+      "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/organizations/get",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The organization's numeric ID. Left out below the audit level.",
+          "x-epack-label": "Organization ID",
+          "x-epack-summary": "The organization's numeric ID.",
+          "x-epack-level": "audit",
+          "x-epack-kind": "identifier",
+          "x-epack-topic": "context",
+          "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/organizations/get"
+        },
+        "domain": {
+          "type": "string",
+          "description": "The organization's display name, which Google sets to its primary domain. Left out, with a gap, when the organization could not be read.",
+          "x-epack-label": "Organization domain",
+          "x-epack-summary": "The organization's primary domain, which names it in Google Cloud.",
+          "x-epack-kind": "identifier",
+          "x-epack-topic": "context",
+          "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/organizations/get"
+        }
+      }
+    },
+    "access": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Who holds a role across the readable projects, each person counted once: a person, or a person in a group, named in an IAM policy on the project, on a folder or the organization above it, or on a resource in it. Service accounts are credentials, not members. Left out, with a gap, when the projects could not be read.",
+      "x-epack-label": "Members and admins, all projects",
+      "x-epack-summary": "The people who hold a role across the readable projects, each person counted once, and the admins among them.",
+      "x-epack-topic": "identity_access",
+      "x-epack-source": "https://cloud.google.com/iam/docs/overview",
+      "properties": {
+        "members_present": {
+          "type": "boolean",
+          "description": "Whether any person holds a role. Left out, with a gap, when a policy or a group could not be read, or a policy names a domain: or workforce identity pool principal, whose people the collector can't list.",
+          "x-epack-label": "Members present",
+          "x-epack-summary": "Whether any person holds a role.",
+          "x-epack-method": "Reads the IAM policies of the project, of each folder and the organization above it, and of the resources in it from Cloud Asset Inventory, and the people in each group they name from Cloud Identity, and is true when it finds a person.",
+          "x-epack-on": "Present",
+          "x-epack-off": "None",
+          "x-epack-kind": "status",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+        },
+        "member_count": {
+          "type": "integer",
+          "description": "People who hold a role, each counted once. Left out below the audit level, and with a gap when a member could not be read.",
+          "x-epack-label": "Members",
+          "x-epack-summary": "How many people hold a role.",
+          "minimum": 0,
+          "x-epack-level": "audit",
+          "x-epack-empty": "No members",
+          "x-epack-method": "Counts the distinct user: principals, and the people in each group: principal, named in the IAM policies of the project, of each folder and the organization above it, and of the resources in it. A binding with a condition counts as held.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+        },
+        "external_members_present": {
+          "type": "boolean",
+          "description": "Whether a member's email domain is not the organization's primary domain. Left out, with a gap, when the members or the organization's domain could not be read.",
+          "x-epack-label": "External members present",
+          "x-epack-summary": "Whether any member comes from outside the organization.",
+          "x-epack-method": "Compares each member's email domain with the organization's primary domain, its display name.",
+          "x-epack-on": "Present",
+          "x-epack-off": "None",
+          "x-epack-kind": "status",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+        },
+        "external_member_count": {
+          "type": "integer",
+          "description": "Members whose email domain is not the organization's primary domain. Left out below the audit level, and with a gap when the members or the domain could not be read.",
+          "x-epack-label": "External members",
+          "x-epack-summary": "How many members come from outside the organization.",
+          "minimum": 0,
+          "x-epack-level": "audit",
+          "x-epack-method": "Counts the members whose email domain is not the organization's primary domain.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+        },
+        "admins_present": {
+          "type": "boolean",
+          "description": "Whether a member holds, on the project or above it, Owner, Editor, or a role whose permissions change IAM policies on a project, a folder or the organization. A role on a single resource never makes an admin. Left out, with a gap, when a role's permissions or a group could not be read and it would decide.",
+          "x-epack-label": "Admins present",
+          "x-epack-summary": "Whether any member is an admin.",
+          "x-epack-method": "Reads the permissions of each role a person holds on the project or above it, and is true when one is Owner or Editor or includes resourcemanager.projects.setIamPolicy, resourcemanager.folders.setIamPolicy or resourcemanager.organizations.setIamPolicy.",
+          "x-epack-on": "Present",
+          "x-epack-off": "None",
+          "x-epack-kind": "status",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/roles/get"
+        },
+        "admin_count": {
+          "type": "integer",
+          "description": "Members who are admins, each counted once. Left out below the audit level, and with a gap when an admin could not be judged.",
+          "x-epack-label": "Admins",
+          "x-epack-summary": "How many members are admins.",
+          "minimum": 0,
+          "x-epack-level": "audit",
+          "x-epack-method": "Counts the members who hold, on the project or above it, Owner, Editor, or a role that includes a setIamPolicy permission on a project, folder or the organization.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/roles/get"
+        },
+        "admin_share_pct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Admins as a share of members, rounded up. Null when there are no members, and left out with a gap when either count could not be read.",
+          "x-epack-label": "Admin share",
+          "x-epack-summary": "The share of members who are admins.",
+          "minimum": 0,
+          "maximum": 100,
+          "x-epack-numerator": "admin_count",
+          "x-epack-denominator": "member_count",
+          "x-epack-present": "members_present",
+          "x-epack-rounding": "ceil",
+          "x-epack-null": "No one holds a role.",
+          "x-epack-method": "Divides the admins by the members.",
+          "x-epack-kind": "percent",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/roles/get"
+        },
+        "members": {
+          "type": "array",
+          "x-epack-level": "internal",
+          "x-epack-personal": true,
+          "description": "One row per member, by email address, sorted. Written at the internal level only.",
+          "x-epack-label": "Member list",
+          "x-epack-summary": "Each person who holds a role, and whether they are external or an admin.",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/identity/docs/reference/rest/v1/groups.memberships/searchTransitiveMemberships",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "principal"
+            ],
+            "properties": {
+              "principal": {
+                "type": "string",
+                "description": "The member's email address, lower case.",
+                "x-epack-label": "Principal",
+                "x-epack-summary": "The member's email address.",
+                "x-epack-personal": true,
+                "x-epack-kind": "identifier",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+              },
+              "external": {
+                "type": "boolean",
+                "description": "Whether the email domain is not the organization's primary domain.",
+                "x-epack-label": "External",
+                "x-epack-summary": "Whether the member comes from outside the organization.",
+                "x-epack-on": "External",
+                "x-epack-off": "Internal",
+                "x-epack-kind": "status",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+              },
+              "admin": {
+                "type": "boolean",
+                "description": "Whether the member holds an admin role on the project or above it.",
+                "x-epack-label": "Admin",
+                "x-epack-summary": "Whether the member is an admin.",
+                "x-epack-on": "Admin",
+                "x-epack-off": "Not an admin",
+                "x-epack-kind": "status",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/roles/get"
+              }
+            }
+          }
+        }
+      }
+    },
+    "credentials": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The machine credentials across the readable projects: enabled service accounts and API keys. Left out, with a gap, when the projects could not be read.",
+      "x-epack-label": "Machine credentials, all projects",
+      "x-epack-summary": "Service accounts and API keys across the readable projects, and how long-lived, unrestricted and powerful they are.",
+      "x-epack-topic": "identity_access",
+      "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts/list",
+      "properties": {
+        "credentials_present": {
+          "type": "boolean",
+          "description": "Whether there is any enabled service account or API key across the readable projects. Left out, with a gap, when a list could not be read.",
+          "x-epack-label": "Credentials present",
+          "x-epack-summary": "Whether there are any machine credentials.",
+          "x-epack-method": "Reads the service account list and the API key list and is true when either holds an enabled credential.",
+          "x-epack-on": "Present",
+          "x-epack-off": "None",
+          "x-epack-kind": "status",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts/list"
+        },
+        "credential_count": {
+          "type": "integer",
+          "description": "Enabled service accounts and API keys across the readable projects. A disabled service account can't sign in, and Google's service agents are not in the list. Left out below the audit level, and with a gap when a list could not be read.",
+          "x-epack-label": "Credentials",
+          "x-epack-summary": "How many machine credentials there are.",
+          "minimum": 0,
+          "x-epack-level": "audit",
+          "x-epack-empty": "No machine credentials",
+          "x-epack-method": "Counts the enabled service accounts and the API keys, every page included.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts/list"
+        },
+        "never_expiring_credential_count": {
+          "type": "integer",
+          "description": "Credentials that never expire: a service account with an active key Google made, valid until 9999-12-31, or an API key with no expiry time. Left out below the audit level, and with a gap when a credential could not be judged.",
+          "x-epack-label": "Never-expiring credentials",
+          "x-epack-summary": "How many credentials never expire.",
+          "minimum": 0,
+          "x-epack-level": "audit",
+          "x-epack-goal": "zero",
+          "x-epack-method": "Counts the enabled service accounts with an active user-managed key whose validBeforeTime is 9999-12-31T23:59:59Z, and the API keys with no expireTime.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts.keys/list"
+        },
+        "never_expiring_pct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The share of credentials that never expire: a service account with an active key Google made, valid until 9999-12-31, or an API key with no expiry time, rounded up. Null when there are no credentials, and left out with a gap when a credential could not be judged.",
+          "x-epack-label": "Never-expiring credentials",
+          "x-epack-summary": "The share of credentials that never expire.",
+          "minimum": 0,
+          "maximum": 100,
+          "x-epack-goal": "zero",
+          "x-epack-numerator": "never_expiring_credential_count",
+          "x-epack-denominator": "credential_count",
+          "x-epack-present": "credentials_present",
+          "x-epack-rounding": "ceil",
+          "x-epack-null": "There are no machine credentials.",
+          "x-epack-method": "Divides the enabled service accounts with an active user-managed key whose validBeforeTime is 9999-12-31T23:59:59Z, and the API keys with no expireTime by all the credentials.",
+          "x-epack-kind": "percent",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts.keys/list"
+        },
+        "rotation_overdue_credential_count": {
+          "type": "integer",
+          "description": "Credentials that are overdue for rotation: a service account with an active key that started more than 90 days before the run, or an API key made more than 90 days before it. Left out below the audit level, and with a gap when a credential could not be judged.",
+          "x-epack-label": "Rotation-overdue credentials",
+          "x-epack-summary": "How many credentials are older than 90 days.",
+          "minimum": 0,
+          "x-epack-level": "audit",
+          "x-epack-goal": "zero",
+          "x-epack-method": "Counts the enabled service accounts with an active user-managed key whose validAfterTime is more than 90 days before the run, and the API keys whose createTime is.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts.keys/list"
+        },
+        "rotation_overdue_pct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The share of credentials that are overdue for rotation: a service account with an active key that started more than 90 days before the run, or an API key made more than 90 days before it, rounded up. Null when there are no credentials, and left out with a gap when a credential could not be judged.",
+          "x-epack-label": "Rotation-overdue credentials",
+          "x-epack-summary": "The share of credentials that are older than 90 days.",
+          "minimum": 0,
+          "maximum": 100,
+          "x-epack-goal": "zero",
+          "x-epack-numerator": "rotation_overdue_credential_count",
+          "x-epack-denominator": "credential_count",
+          "x-epack-present": "credentials_present",
+          "x-epack-rounding": "ceil",
+          "x-epack-null": "There are no machine credentials.",
+          "x-epack-method": "Divides the enabled service accounts with an active user-managed key whose validAfterTime is more than 90 days before the run, and the API keys whose createTime is by all the credentials.",
+          "x-epack-kind": "percent",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts.keys/list"
+        },
+        "unrestricted_credential_count": {
+          "type": "integer",
+          "description": "Credentials that are unrestricted: a service account holding Owner on the project or above, or an API key with neither an API target nor an application restriction (spec question 9). Left out below the audit level, and with a gap when a credential could not be judged.",
+          "x-epack-label": "Unrestricted credentials",
+          "x-epack-summary": "How many credentials have full access with no limit.",
+          "minimum": 0,
+          "x-epack-level": "audit",
+          "x-epack-goal": "zero",
+          "x-epack-method": "Counts the enabled service accounts holding roles/owner on the project or above, directly or through a group, and the API keys with no restrictions.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/iam/docs/understanding-roles"
+        },
+        "unrestricted_pct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The share of credentials that are unrestricted: a service account holding Owner on the project or above, or an API key with neither an API target nor an application restriction (spec question 9), rounded up. Null when there are no credentials, and left out with a gap when a credential could not be judged.",
+          "x-epack-label": "Unrestricted credentials",
+          "x-epack-summary": "The share of credentials that have full access with no limit.",
+          "minimum": 0,
+          "maximum": 100,
+          "x-epack-goal": "zero",
+          "x-epack-numerator": "unrestricted_credential_count",
+          "x-epack-denominator": "credential_count",
+          "x-epack-present": "credentials_present",
+          "x-epack-rounding": "ceil",
+          "x-epack-null": "There are no machine credentials.",
+          "x-epack-method": "Divides the enabled service accounts holding roles/owner on the project or above, directly or through a group, and the API keys with no restrictions by all the credentials.",
+          "x-epack-kind": "percent",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/iam/docs/understanding-roles"
+        },
+        "write_access_credential_count": {
+          "type": "integer",
+          "description": "Credentials that can write or administer: a service account holding on the project or above any role but Google's read-only ones, such as Viewer and roles named for viewers or readers, or an API key with no API target. An API key limited to chosen APIs, or a service account holding a custom role, is taken both ways (spec question 10). Left out below the audit level, and with a gap when a credential could not be judged.",
+          "x-epack-label": "Write-access credentials",
+          "x-epack-summary": "How many credentials can write or administer.",
+          "minimum": 0,
+          "x-epack-level": "audit",
+          "x-epack-goal": "zero",
+          "x-epack-method": "Counts the enabled service accounts holding on the project or above a role other than roles/viewer, roles/browser, roles/iam.securityReviewer and predefined roles named for viewers or readers, and the API keys with no API target.",
+          "x-epack-kind": "count",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/iam/docs/understanding-roles"
+        },
+        "write_access_pct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The share of credentials that can write or administer: a service account holding on the project or above any role but Google's read-only ones, such as Viewer and roles named for viewers or readers, or an API key with no API target. An API key limited to chosen APIs, or a service account holding a custom role, is taken both ways (spec question 10), rounded up. Null when there are no credentials, and left out with a gap when a credential could not be judged.",
+          "x-epack-label": "Write-access credentials",
+          "x-epack-summary": "The share of credentials that can write or administer.",
+          "minimum": 0,
+          "maximum": 100,
+          "x-epack-goal": "zero",
+          "x-epack-numerator": "write_access_credential_count",
+          "x-epack-denominator": "credential_count",
+          "x-epack-present": "credentials_present",
+          "x-epack-rounding": "ceil",
+          "x-epack-null": "There are no machine credentials.",
+          "x-epack-method": "Divides the enabled service accounts holding on the project or above a role other than roles/viewer, roles/browser, roles/iam.securityReviewer and predefined roles named for viewers or readers, and the API keys with no API target by all the credentials.",
+          "x-epack-kind": "percent",
+          "x-epack-topic": "identity_access",
+          "x-epack-source": "https://cloud.google.com/iam/docs/understanding-roles"
+        }
+      }
+    },
+    "projects": {
+      "type": "array",
+      "description": "One row per project, in the order project_ids lists them.",
+      "x-epack-label": "Projects",
+      "x-epack-summary": "Each project the collection was configured to cover.",
+      "x-epack-topic": "context",
+      "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/get",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "The project's ID, as Google returns it, or as project_ids lists it when the project could not be read. Left out below the audit level.",
+            "x-epack-label": "Project ID",
+            "x-epack-summary": "The project's ID.",
+            "x-epack-level": "audit",
+            "x-epack-kind": "identifier",
+            "x-epack-topic": "context",
+            "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/get"
+          },
+          "project_number": {
+            "type": "string",
+            "description": "The project's number. Left out below the audit level, and with a gap when the project could not be read.",
+            "x-epack-label": "Project number",
+            "x-epack-summary": "The project's number.",
+            "x-epack-level": "audit",
+            "x-epack-kind": "identifier",
+            "x-epack-topic": "context",
+            "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/get"
+          },
+          "readable": {
+            "type": "boolean",
+            "description": "False when Google refused to read the project with 403 or 404, which it also answers for a project that does not exist. The project's other values are then left out with a gap. Left out, with a gap, when the read failed for another reason.",
+            "x-epack-label": "Readable",
+            "x-epack-summary": "Whether the collector's service account could read the project.",
+            "x-epack-method": "Reads the project and is false when Google refuses the read with 403 or 404.",
+            "x-epack-on": "Readable",
+            "x-epack-off": "Not readable",
+            "x-epack-kind": "status",
+            "x-epack-topic": "context",
+            "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/get"
+          },
+          "ancestors": {
+            "type": "array",
+            "description": "The resource names of the folders and the organization above the project, nearest first, such as folders/123 and organizations/456. Empty for a project with no parent. Left out below the audit level, and with a gap when the project or its ancestry could not be read.",
+            "x-epack-label": "Ancestors",
+            "x-epack-summary": "The folders and organization the project sits in, nearest first.",
+            "x-epack-level": "audit",
+            "x-epack-topic": "context",
+            "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v1/projects/getAncestry",
+            "items": {
+              "type": "string",
+              "x-epack-kind": "identifier"
+            }
+          },
+          "logging": {
+            "type": "object",
+            "description": "The project's Data Access audit configuration and its log sinks. Left out, with a gap, when the project could not be read.",
+            "x-epack-label": "Logging",
+            "x-epack-summary": "Which audit logs the project writes beyond the ones Google always writes, and where its logs are sent.",
+            "x-epack-topic": "logging_monitoring",
+            "x-epack-source": "https://cloud.google.com/logging/docs/audit/configure-data-access",
+            "additionalProperties": false,
+            "properties": {
+              "data_access_all_services": {
+                "type": "boolean",
+                "description": "True when the project's IAM policy, or a folder's or the organization's above it, turns on the DATA_READ and DATA_WRITE log types for allServices, and none of them exempts a member from either, for any service. Google combines these configurations as a union, so an exemption made anywhere applies. Left out, with a gap, when one of those policies could not be read.",
+                "x-epack-label": "Data Access logs for every service",
+                "x-epack-summary": "Whether Data Access audit logs, which record reads and writes of data, are on for every service with no one exempted. Google writes Admin Activity logs regardless.",
+                "x-epack-method": "Reads the audit configs in the IAM policies of the project and of each folder and organization above it, and looks for DATA_READ and DATA_WRITE turned on for allServices with no member exempted from either for any service.",
+                "x-epack-goal": true,
+                "x-epack-on": "On",
+                "x-epack-off": "Off",
+                "x-epack-kind": "status",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/logging/docs/audit/configure-data-access"
+              },
+              "sink_count": {
+                "type": "integer",
+                "description": "Sinks other than _Required and _Default. Left out below the audit level, and with a gap when the sinks could not be read.",
+                "x-epack-label": "Log sinks added",
+                "x-epack-summary": "How many log sinks the project has besides the two Google creates.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-method": "Counts the project's sinks other than _Required and _Default, every page included.",
+                "x-epack-rollup": {
+                  "rows": "sinks",
+                  "where": "/built_in",
+                  "equals": false
+                },
+                "x-epack-empty": "No sinks added",
+                "x-epack-kind": "count",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/logging/docs/reference/v2/rest/v2/projects.sinks/list"
+              },
+              "sinks": {
+                "type": "array",
+                "description": "One row per sink, the two Google creates included, in the order Google lists them. Left out below the audit level, and with a gap when the sinks could not be read.",
+                "x-epack-label": "Log sinks",
+                "x-epack-summary": "Each of the project's log sinks, and the kind of place it sends logs to.",
+                "x-epack-level": "audit",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/logging/docs/reference/v2/rest/v2/projects.sinks/list",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "built_in",
+                    "destination_kind",
+                    "disabled",
+                    "filtered"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The sink's name.",
+                      "x-epack-label": "Sink name",
+                      "x-epack-summary": "The sink's name in the project.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/logging/docs/reference/v2/rest/v2/projects.sinks/list"
+                    },
+                    "built_in": {
+                      "type": "boolean",
+                      "description": "True for _Required, which routes Admin Activity, System Event and Access Transparency logs to the _Required bucket, and _Default, which routes the rest to the _Default bucket.",
+                      "x-epack-label": "Built-in sink",
+                      "x-epack-summary": "Whether Google created the sink in every project: _Required or _Default.",
+                      "x-epack-method": "Compares the sink's name with _Required and _Default.",
+                      "x-epack-on": "Built in",
+                      "x-epack-off": "Added",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/logging/docs/routing/overview"
+                    },
+                    "destination_kind": {
+                      "type": "string",
+                      "description": "cloud_storage, bigquery, pubsub, logging_bucket, project for a sink that routes to another project, or other.",
+                      "x-epack-label": "Destination kind",
+                      "x-epack-summary": "The kind of place the sink sends logs to.",
+                      "enum": [
+                        "cloud_storage",
+                        "bigquery",
+                        "pubsub",
+                        "logging_bucket",
+                        "project",
+                        "other"
+                      ],
+                      "x-epack-kind": "enum",
+                      "x-epack-topic": "logging_monitoring",
+                      "x-epack-source": "https://cloud.google.com/logging/docs/reference/v2/rest/v2/projects.sinks/list"
+                    },
+                    "disabled": {
+                      "type": "boolean",
+                      "description": "Whether the sink is disabled. Google leaves disabled out of an enabled sink.",
+                      "x-epack-label": "Disabled",
+                      "x-epack-summary": "Whether the sink is turned off, so it routes nothing.",
+                      "x-epack-method": "Reads the sink's disabled value, which Google leaves out when the sink is enabled.",
+                      "x-epack-on": "Disabled",
+                      "x-epack-off": "Enabled",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "logging_monitoring",
+                      "x-epack-source": "https://cloud.google.com/logging/docs/reference/v2/rest/v2/projects.sinks/list"
+                    },
+                    "filtered": {
+                      "type": "boolean",
+                      "description": "Whether the sink has a filter, so it routes only the entries the filter matches. The filter itself is not written, since it can name people.",
+                      "x-epack-label": "Filtered",
+                      "x-epack-summary": "Whether a filter limits the sink to some log entries.",
+                      "x-epack-method": "Reads whether the sink's filter is set.",
+                      "x-epack-on": "Filtered",
+                      "x-epack-off": "Every entry",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "logging_monitoring",
+                      "x-epack-source": "https://cloud.google.com/logging/docs/reference/v2/rest/v2/projects.sinks/list"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "storage": {
+            "type": "object",
+            "description": "How the project's Cloud Storage buckets are exposed. Left out, with a gap, when the project could not be read.",
+            "x-epack-label": "Storage",
+            "x-epack-summary": "Whether the project's buckets refuse anonymous access and traffic from the internet, and how their access and keys are set.",
+            "x-epack-topic": "data_protection",
+            "x-epack-source": "https://cloud.google.com/storage/docs/json_api/v1/buckets",
+            "additionalProperties": false,
+            "properties": {
+              "buckets_present": {
+                "type": "boolean",
+                "description": "Whether the bucket list holds any bucket. Left out, with a gap, when the bucket list could not be read.",
+                "x-epack-label": "Buckets present",
+                "x-epack-summary": "Whether the project has any Cloud Storage buckets.",
+                "x-epack-method": "Reads the project's bucket list, every page included, and is true when it holds a bucket.",
+                "x-epack-on": "Present",
+                "x-epack-off": "None",
+                "x-epack-kind": "status",
+                "x-epack-topic": "data_protection",
+                "x-epack-source": "https://cloud.google.com/storage/docs/json_api/v1/buckets"
+              },
+              "bucket_count": {
+                "type": "integer",
+                "description": "Buckets in the project. Left out below the audit level, and with a gap when the bucket list could not be read.",
+                "x-epack-label": "Buckets",
+                "x-epack-summary": "How many Cloud Storage buckets the project has.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-method": "Counts the project's buckets, every page of the list included.",
+                "x-epack-rollup": {
+                  "rows": "1/buckets"
+                },
+                "x-epack-empty": "No buckets",
+                "x-epack-kind": "count",
+                "x-epack-topic": "data_protection",
+                "x-epack-source": "https://cloud.google.com/storage/docs/json_api/v1/buckets"
+              },
+              "public_access_blocked_bucket_count": {
+                "type": "integer",
+                "description": "Buckets whose public access prevention is enforced, or inherited from a project whose effective policy enforces it. Left out below the audit level, and with a gap when a bucket could not be judged.",
+                "x-epack-label": "Buckets with public access blocked",
+                "x-epack-summary": "How many buckets refuse anonymous access to their data.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-method": "Counts the buckets whose publicAccessPrevention is enforced, or is inherited while the project's effective storage.publicAccessPrevention policy enforces it.",
+                "x-epack-rollup": {
+                  "rows": "1/buckets",
+                  "where": "/public_access_blocked",
+                  "equals": true
+                },
+                "x-epack-kind": "count",
+                "x-epack-topic": "data_protection",
+                "x-epack-source": "https://cloud.google.com/storage/docs/public-access-prevention"
+              },
+              "public_access_blocked_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The share of buckets whose public access prevention is enforced, or inherited from a project whose effective policy enforces it. A bucket with no public grant that does not enforce prevention counts as not blocked, since anyone who can change its policy can make it public. Rounded down. Null when the project has no buckets, and left out with a gap when a bucket could not be judged.",
+                "x-epack-label": "Buckets with public access blocked",
+                "x-epack-summary": "The share of buckets that refuse anonymous access to their data.",
+                "minimum": 0,
+                "maximum": 100,
+                "x-epack-method": "Divides the buckets whose publicAccessPrevention is enforced, or is inherited while the project's effective storage.publicAccessPrevention policy enforces it, by all the project's buckets.",
+                "x-epack-numerator": "public_access_blocked_bucket_count",
+                "x-epack-denominator": "bucket_count",
+                "x-epack-present": "buckets_present",
+                "x-epack-rounding": "floor",
+                "x-epack-null": "The project has no buckets.",
+                "x-epack-kind": "percent",
+                "x-epack-topic": "data_protection",
+                "x-epack-source": "https://cloud.google.com/storage/docs/public-access-prevention"
+              },
+              "network_restricted_bucket_count": {
+                "type": "integer",
+                "description": "Buckets whose IP filter lets in only listed ranges or VPC networks, or in a project an enforced VPC Service Controls perimeter restricts Cloud Storage in. Left out below the audit level, and with a gap when a bucket could not be judged.",
+                "x-epack-label": "Network-restricted buckets",
+                "x-epack-summary": "How many buckets refuse traffic from the public internet.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-method": "Counts the buckets whose IP filter is on and lists no range of prefix length 0, such as 0.0.0.0/0, or whose project an enforced perimeter that restricts storage.googleapis.com covers.",
+                "x-epack-rollup": {
+                  "rows": "1/buckets",
+                  "where": "/network_restricted",
+                  "equals": true
+                },
+                "x-epack-kind": "count",
+                "x-epack-topic": "data_protection",
+                "x-epack-source": "https://cloud.google.com/storage/docs/ip-filtering-overview"
+              },
+              "network_restricted_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The share of buckets whose IP filter lets in only listed ranges or VPC networks, or in a project an enforced VPC Service Controls perimeter restricts Cloud Storage in. A dry-run perimeter restricts nothing. Rounded down. Null when the project has no buckets, and left out with a gap when a bucket could not be judged.",
+                "x-epack-label": "Network-restricted buckets",
+                "x-epack-summary": "The share of buckets that refuse traffic from the public internet.",
+                "minimum": 0,
+                "maximum": 100,
+                "x-epack-method": "Divides the buckets whose IP filter is on and lists no range of prefix length 0, or whose project an enforced perimeter that restricts storage.googleapis.com covers, by all the project's buckets.",
+                "x-epack-numerator": "network_restricted_bucket_count",
+                "x-epack-denominator": "bucket_count",
+                "x-epack-present": "buckets_present",
+                "x-epack-rounding": "floor",
+                "x-epack-null": "The project has no buckets.",
+                "x-epack-kind": "percent",
+                "x-epack-topic": "network_security",
+                "x-epack-source": "https://cloud.google.com/storage/docs/ip-filtering-overview"
+              },
+              "uniform_access_bucket_count": {
+                "type": "integer",
+                "description": "Buckets with uniform bucket-level access on. Left out below the audit level, and with a gap when a bucket could not be judged.",
+                "x-epack-label": "Buckets with uniform access",
+                "x-epack-summary": "How many buckets use uniform bucket-level access.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-method": "Counts the buckets whose iamConfiguration.uniformBucketLevelAccess.enabled is true.",
+                "x-epack-rollup": {
+                  "rows": "1/buckets",
+                  "where": "/uniform_access",
+                  "equals": true
+                },
+                "x-epack-kind": "count",
+                "x-epack-topic": "data_protection",
+                "x-epack-source": "https://cloud.google.com/storage/docs/uniform-bucket-level-access"
+              },
+              "uniform_access_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The share of buckets with uniform bucket-level access on. Rounded down. Null when the project has no buckets, and left out with a gap when a bucket could not be judged.",
+                "x-epack-label": "Buckets with uniform access",
+                "x-epack-summary": "The share of buckets where IAM alone grants access, so no object ACL can.",
+                "minimum": 0,
+                "maximum": 100,
+                "x-epack-method": "Divides the buckets whose iamConfiguration.uniformBucketLevelAccess.enabled is true by all the project's buckets.",
+                "x-epack-numerator": "uniform_access_bucket_count",
+                "x-epack-denominator": "bucket_count",
+                "x-epack-present": "buckets_present",
+                "x-epack-rounding": "floor",
+                "x-epack-null": "The project has no buckets.",
+                "x-epack-kind": "percent",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/storage/docs/uniform-bucket-level-access"
+              },
+              "customer_managed_key_bucket_count": {
+                "type": "integer",
+                "description": "Buckets with a default Cloud KMS key. Left out below the audit level, and with a gap when a bucket could not be judged.",
+                "x-epack-label": "Buckets with a customer-managed key",
+                "x-epack-summary": "How many buckets encrypt new objects with a key the customer manages.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-method": "Counts the buckets whose encryption names a defaultKmsKeyName.",
+                "x-epack-rollup": {
+                  "rows": "1/buckets",
+                  "where": "/customer_managed_key",
+                  "equals": true
+                },
+                "x-epack-kind": "count",
+                "x-epack-topic": "data_protection",
+                "x-epack-source": "https://cloud.google.com/storage/docs/encryption/customer-managed-keys"
+              },
+              "customer_managed_key_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The share of buckets with a default Cloud KMS key. The others use a key Google manages. Rounded down. Null when the project has no buckets, and left out with a gap when a bucket could not be judged.",
+                "x-epack-label": "Buckets with a customer-managed key",
+                "x-epack-summary": "The share of buckets that encrypt new objects with a key the customer manages. Every bucket is encrypted at rest either way.",
+                "minimum": 0,
+                "maximum": 100,
+                "x-epack-method": "Divides the buckets whose encryption names a defaultKmsKeyName by all the project's buckets. Google leaves encryption out of a bucket that uses its own key.",
+                "x-epack-numerator": "customer_managed_key_bucket_count",
+                "x-epack-denominator": "bucket_count",
+                "x-epack-present": "buckets_present",
+                "x-epack-rounding": "floor",
+                "x-epack-null": "The project has no buckets.",
+                "x-epack-kind": "percent",
+                "x-epack-topic": "data_protection",
+                "x-epack-source": "https://cloud.google.com/storage/docs/encryption/customer-managed-keys"
+              },
+              "public_grant_present": {
+                "type": "boolean",
+                "description": "True when a bucket's IAM policy grants a role to allUsers or allAuthenticatedUsers. The policies come from Cloud Asset Inventory, which can lag a change by a few minutes, since a bucket's IP filter refuses a direct read of its policy from outside its ranges. Left out, with a gap, when a bucket's policy could not be read and no other bucket's grants one.",
+                "x-epack-label": "Public grant present",
+                "x-epack-summary": "Whether any bucket's IAM policy grants a role to everyone on the internet or everyone with a Google account.",
+                "x-epack-method": "Reads the project's IAM policies from Cloud Asset Inventory and looks for allUsers or allAuthenticatedUsers among the members of any binding on a bucket in the project's bucket list.",
+                "x-epack-goal": false,
+                "x-epack-on": "Granted",
+                "x-epack-off": "None",
+                "x-epack-kind": "status",
+                "x-epack-topic": "data_protection",
+                "x-epack-source": "https://cloud.google.com/asset-inventory/docs/reference/rest/v1/TopLevel/searchAllIamPolicies"
+              },
+              "policy_enforces_public_access_prevention": {
+                "type": "boolean",
+                "description": "Whether the project's effective storage.publicAccessPrevention policy enforces it, so buckets that inherit their setting are protected. Left out, with a gap, when the policy could not be read, or when its rules enforce it under some conditions only.",
+                "x-epack-label": "Policy enforces public access prevention",
+                "x-epack-summary": "Whether the organization policy in effect on the project makes every bucket refuse anonymous access.",
+                "x-epack-method": "Reads the project's effective storage.publicAccessPrevention policy and is true when its rules enforce it.",
+                "x-epack-goal": true,
+                "x-epack-on": "Enforced",
+                "x-epack-off": "Not enforced",
+                "x-epack-kind": "status",
+                "x-epack-topic": "data_protection",
+                "x-epack-source": "https://cloud.google.com/resource-manager/docs/organization-policy/reference/rest/v2/projects.policies/getEffectivePolicy"
+              },
+              "perimeter_restricts_storage": {
+                "type": "boolean",
+                "description": "True when an enforced perimeter that is not a bridge lists the project and restricts storage.googleapis.com. A dry-run perimeter does not count. False for a project in no organization. Left out, with a gap, when the organization's perimeters could not be read.",
+                "x-epack-label": "Perimeter restricts storage",
+                "x-epack-summary": "Whether an enforced VPC Service Controls perimeter restricts Cloud Storage in the project.",
+                "x-epack-method": "Reads every access policy of the project's organization and each of its perimeters, and looks for an enforced one that lists the project and restricts storage.googleapis.com.",
+                "x-epack-on": "Restricted",
+                "x-epack-off": "Not restricted",
+                "x-epack-kind": "status",
+                "x-epack-topic": "network_security",
+                "x-epack-source": "https://cloud.google.com/vpc-service-controls/docs/reference/rest/v1/accessPolicies.servicePerimeters"
+              }
+            }
+          },
+          "buckets": {
+            "type": "array",
+            "description": "One row per bucket, in the order Google lists them. Left out below the audit level, and with a gap when the bucket list could not be read.",
+            "x-epack-label": "Buckets",
+            "x-epack-summary": "Each of the project's buckets, and how it is exposed.",
+            "x-epack-level": "audit",
+            "x-epack-topic": "data_protection",
+            "x-epack-source": "https://cloud.google.com/storage/docs/json_api/v1/buckets",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "public_access_prevention",
+                "ip_filter",
+                "uniform_access",
+                "customer_managed_key"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "The bucket's name, which names the project at times.",
+                  "x-epack-label": "Bucket name",
+                  "x-epack-summary": "The bucket's name.",
+                  "x-epack-kind": "identifier",
+                  "x-epack-topic": "context",
+                  "x-epack-source": "https://cloud.google.com/storage/docs/json_api/v1/buckets"
+                },
+                "location": {
+                  "type": "string",
+                  "description": "The bucket's location, such as US-CENTRAL1.",
+                  "x-epack-label": "Location",
+                  "x-epack-summary": "Where the bucket stores its data.",
+                  "x-epack-kind": "identifier",
+                  "x-epack-topic": "context",
+                  "x-epack-source": "https://cloud.google.com/storage/docs/json_api/v1/buckets"
+                },
+                "public_access_prevention": {
+                  "type": "string",
+                  "description": "Google's value: enforced, or inherited when the bucket follows the project's policy.",
+                  "x-epack-label": "Public access prevention",
+                  "x-epack-summary": "The bucket's own public access prevention setting.",
+                  "x-epack-kind": "enum",
+                  "x-epack-topic": "data_protection",
+                  "x-epack-source": "https://cloud.google.com/storage/docs/public-access-prevention"
+                },
+                "public_access_blocked": {
+                  "type": "boolean",
+                  "description": "True when the bucket's public access prevention is enforced, or inherited from a project whose effective policy enforces it. Left out, with a gap, when the project's policy could not be read and the bucket inherits it.",
+                  "x-epack-label": "Public access blocked",
+                  "x-epack-summary": "Whether the bucket refuses anonymous access to its data.",
+                  "x-epack-on": "Blocked",
+                  "x-epack-off": "Not blocked",
+                  "x-epack-kind": "status",
+                  "x-epack-topic": "data_protection",
+                  "x-epack-source": "https://cloud.google.com/storage/docs/public-access-prevention"
+                },
+                "ip_filter": {
+                  "type": "string",
+                  "description": "Google's IP filter mode, Enabled or Disabled, or none when the bucket has no IP filter.",
+                  "x-epack-label": "IP filter",
+                  "x-epack-summary": "Whether the bucket's IP filter is on.",
+                  "x-epack-kind": "enum",
+                  "x-epack-topic": "network_security",
+                  "x-epack-source": "https://cloud.google.com/storage/docs/ip-filtering-overview"
+                },
+                "network_restricted": {
+                  "type": "boolean",
+                  "description": "True when the bucket's IP filter lets in only listed ranges or VPC networks, or an enforced perimeter restricts Cloud Storage in the project. Left out, with a gap, when neither could be read.",
+                  "x-epack-label": "Network restricted",
+                  "x-epack-summary": "Whether the bucket refuses traffic from the public internet.",
+                  "x-epack-on": "Restricted",
+                  "x-epack-off": "Open",
+                  "x-epack-kind": "status",
+                  "x-epack-topic": "network_security",
+                  "x-epack-source": "https://cloud.google.com/storage/docs/ip-filtering-overview"
+                },
+                "uniform_access": {
+                  "type": "boolean",
+                  "description": "Whether uniform bucket-level access is on.",
+                  "x-epack-label": "Uniform access",
+                  "x-epack-summary": "Whether IAM alone grants access to the bucket.",
+                  "x-epack-on": "On",
+                  "x-epack-off": "Off",
+                  "x-epack-kind": "status",
+                  "x-epack-topic": "identity_access",
+                  "x-epack-source": "https://cloud.google.com/storage/docs/uniform-bucket-level-access"
+                },
+                "customer_managed_key": {
+                  "type": "boolean",
+                  "description": "Whether the bucket names a default Cloud KMS key.",
+                  "x-epack-label": "Customer-managed key",
+                  "x-epack-summary": "Whether the bucket encrypts new objects with a key the customer manages.",
+                  "x-epack-on": "Customer-managed",
+                  "x-epack-off": "Google-managed",
+                  "x-epack-kind": "status",
+                  "x-epack-topic": "data_protection",
+                  "x-epack-source": "https://cloud.google.com/storage/docs/encryption/customer-managed-keys"
+                },
+                "public_grant": {
+                  "type": "boolean",
+                  "description": "True when the bucket's IAM policy, as Cloud Asset Inventory holds it, grants a role to allUsers or allAuthenticatedUsers. Left out, with a gap, when the search could not be read or holds no policy for the bucket, as for one made minutes before the run.",
+                  "x-epack-label": "Public grant",
+                  "x-epack-summary": "Whether the bucket's IAM policy grants a role to everyone on the internet or everyone with a Google account.",
+                  "x-epack-on": "Granted",
+                  "x-epack-off": "None",
+                  "x-epack-kind": "status",
+                  "x-epack-topic": "data_protection",
+                  "x-epack-source": "https://cloud.google.com/asset-inventory/docs/reference/rest/v1/TopLevel/searchAllIamPolicies"
+                }
+              }
+            }
+          },
+          "perimeters": {
+            "type": "array",
+            "description": "One row per VPC Service Controls perimeter configuration that lists the project, enforced or dry run. Bridge perimeters are left out. Left out below the audit level, and with a gap when the organization's perimeters could not be read.",
+            "x-epack-label": "Perimeters",
+            "x-epack-summary": "The VPC Service Controls perimeters around the project.",
+            "x-epack-level": "audit",
+            "x-epack-topic": "network_security",
+            "x-epack-source": "https://cloud.google.com/vpc-service-controls/docs/reference/rest/v1/accessPolicies.servicePerimeters",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "mode"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "The perimeter's name, accessPolicies/<policy>/servicePerimeters/<perimeter>.",
+                  "x-epack-label": "Perimeter name",
+                  "x-epack-summary": "The perimeter's resource name.",
+                  "x-epack-kind": "identifier",
+                  "x-epack-topic": "context",
+                  "x-epack-source": "https://cloud.google.com/vpc-service-controls/docs/reference/rest/v1/accessPolicies.servicePerimeters"
+                },
+                "mode": {
+                  "type": "string",
+                  "description": "enforced for the perimeter's enforced configuration, dry_run for its dry-run one, which only logs what it would refuse.",
+                  "x-epack-label": "Mode",
+                  "x-epack-summary": "Whether this configuration is enforced or only a dry run.",
+                  "x-epack-kind": "enum",
+                  "x-epack-topic": "network_security",
+                  "x-epack-source": "https://cloud.google.com/vpc-service-controls/docs/reference/rest/v1/accessPolicies.servicePerimeters"
+                },
+                "restricts_storage": {
+                  "type": "boolean",
+                  "description": "Whether the configuration restricts storage.googleapis.com. Left out, with a gap, when it restricts an entry that may or may not cover Cloud Storage.",
+                  "x-epack-label": "Restricts storage",
+                  "x-epack-summary": "Whether this configuration restricts Cloud Storage.",
+                  "x-epack-on": "Restricted",
+                  "x-epack-off": "Not restricted",
+                  "x-epack-kind": "status",
+                  "x-epack-topic": "network_security",
+                  "x-epack-source": "https://cloud.google.com/vpc-service-controls/docs/reference/rest/v1/accessPolicies.servicePerimeters"
+                }
+              }
+            }
+          },
+          "network": {
+            "type": "object",
+            "description": "How the project's VPC firewall rules and network firewall policies expose SSH and RDP. A security group is an enabled ingress firewall rule, judged on its own, or a global or regional network firewall policy attached to one of the project's networks, judged on its rules in priority order. Hierarchical firewall policies are not counted. Left out, with a gap, when the project could not be read.",
+            "x-epack-label": "Network",
+            "x-epack-summary": "Whether the project's firewalls let SSH or RDP in from the internet.",
+            "x-epack-topic": "network_security",
+            "x-epack-source": "https://cloud.google.com/firewall/docs/firewall-policies-rule-details",
+            "additionalProperties": false,
+            "properties": {
+              "compute_enabled": {
+                "type": "boolean",
+                "description": "False when Compute Engine answers SERVICE_DISABLED, which the collector reads as no network resources. Left out, with a gap, when the firewall rules could not be read.",
+                "x-epack-label": "Compute Engine enabled",
+                "x-epack-summary": "Whether Compute Engine is turned on for the project, without which it has no network.",
+                "x-epack-method": "Reads the project's firewall rules and is false when Compute Engine answers that it is disabled for the project.",
+                "x-epack-on": "Enabled",
+                "x-epack-off": "Disabled",
+                "x-epack-kind": "status",
+                "x-epack-topic": "context",
+                "x-epack-source": "https://cloud.google.com/compute/docs/reference/rest/v1/firewalls"
+              },
+              "security_groups_present": {
+                "type": "boolean",
+                "description": "Whether the project has any security group. Left out, with a gap, when a list could not be read.",
+                "x-epack-label": "Security groups present",
+                "x-epack-summary": "Whether the project has any enabled ingress firewall rule or attached network firewall policy.",
+                "x-epack-method": "Reads the project's firewall rules and its global and regional network firewall policies, and is true when it finds an enabled ingress rule or an attached policy.",
+                "x-epack-on": "Present",
+                "x-epack-off": "None",
+                "x-epack-kind": "status",
+                "x-epack-topic": "network_security",
+                "x-epack-source": "https://cloud.google.com/firewall/docs/firewall-policies-rule-details"
+              },
+              "security_group_count": {
+                "type": "integer",
+                "description": "Enabled ingress firewall rules plus attached network firewall policies. Left out below the audit level, and with a gap when a list could not be read.",
+                "x-epack-label": "Security groups",
+                "x-epack-summary": "How many security groups the project has.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-empty": "No security groups",
+                "x-epack-method": "Counts the enabled ingress firewall rules and the global and regional network firewall policies attached to a network, every page of each list and every region included.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "network_security",
+                "x-epack-source": "https://cloud.google.com/firewall/docs/firewall-policies-rule-details"
+              },
+              "ssh_open_security_group_count": {
+                "type": "integer",
+                "description": "Security groups that let a TCP connection to port 22 in from any address. Left out below the audit level, and with a gap when a list could not be read.",
+                "x-epack-label": "Security groups open to SSH",
+                "x-epack-summary": "How many security groups let a connection to port 22 in from any address.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-goal": "zero",
+                "x-epack-method": "Counts the enabled ingress allow rules with a source range of prefix length 0 whose ports hold 22, and the attached network firewall policies whose first rule deciding a TCP connection to 22 from any address allows it.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "network_security",
+                "x-epack-source": "https://cloud.google.com/firewall/docs/firewall-policies-rule-details"
+              },
+              "rdp_open_security_group_count": {
+                "type": "integer",
+                "description": "Security groups that let a TCP connection to port 3389 in from any address. Left out below the audit level, and with a gap when a list could not be read.",
+                "x-epack-label": "Security groups open to RDP",
+                "x-epack-summary": "How many security groups let a connection to port 3389 in from any address.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-goal": "zero",
+                "x-epack-method": "Counts the enabled ingress allow rules with a source range of prefix length 0 whose ports hold 3389, and the attached network firewall policies whose first rule deciding a TCP connection to 3389 from any address allows it.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "network_security",
+                "x-epack-source": "https://cloud.google.com/firewall/docs/firewall-policies-rule-details"
+              },
+              "ssh_open_to_world_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The share of security groups that let a TCP connection to port 22 in from any address, rounded up, so one open security group always shows. Null when the project has no security groups, and left out with a gap when a list could not be read.",
+                "x-epack-label": "SSH exposed to the internet",
+                "x-epack-summary": "The share of security groups that let a connection to port 22 in from any address.",
+                "minimum": 0,
+                "maximum": 100,
+                "x-epack-goal": "zero",
+                "x-epack-numerator": "ssh_open_security_group_count",
+                "x-epack-denominator": "security_group_count",
+                "x-epack-present": "security_groups_present",
+                "x-epack-rounding": "ceil",
+                "x-epack-null": "The project has no security groups.",
+                "x-epack-method": "Divides the security groups that let a TCP connection to port 22 in from any address by all security groups. A firewall rule is judged on its own, so a deny rule opens and closes nothing; a network firewall policy is judged on its rules in priority order, where goto_next decides nothing.",
+                "x-epack-kind": "percent",
+                "x-epack-topic": "network_security",
+                "x-epack-source": "https://cloud.google.com/firewall/docs/firewall-policies-rule-details"
+              },
+              "rdp_open_to_world_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The share of security groups that let a TCP connection to port 3389 in from any address, rounded up, so one open security group always shows. Null when the project has no security groups, and left out with a gap when a list could not be read.",
+                "x-epack-label": "RDP exposed to the internet",
+                "x-epack-summary": "The share of security groups that let a connection to port 3389 in from any address.",
+                "minimum": 0,
+                "maximum": 100,
+                "x-epack-goal": "zero",
+                "x-epack-numerator": "rdp_open_security_group_count",
+                "x-epack-denominator": "security_group_count",
+                "x-epack-present": "security_groups_present",
+                "x-epack-rounding": "ceil",
+                "x-epack-null": "The project has no security groups.",
+                "x-epack-method": "Divides the security groups that let a TCP connection to port 3389 in from any address by all security groups. A firewall rule is judged on its own, so a deny rule opens and closes nothing; a network firewall policy is judged on its rules in priority order, where goto_next decides nothing.",
+                "x-epack-kind": "percent",
+                "x-epack-topic": "network_security",
+                "x-epack-source": "https://cloud.google.com/firewall/docs/firewall-policies-rule-details"
+              },
+              "firewall_rules": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "network",
+                    "direction",
+                    "action",
+                    "priority",
+                    "disabled",
+                    "ports"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The rule's name.",
+                      "x-epack-label": "Rule name",
+                      "x-epack-summary": "The firewall rule's name.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/compute/docs/reference/rest/v1/firewalls"
+                    },
+                    "network": {
+                      "type": "string",
+                      "description": "The short name of the rule's network.",
+                      "x-epack-label": "Network",
+                      "x-epack-summary": "The VPC network the rule applies to.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/compute/docs/reference/rest/v1/firewalls"
+                    },
+                    "direction": {
+                      "type": "string",
+                      "description": "ingress or egress.",
+                      "x-epack-label": "Direction",
+                      "x-epack-summary": "Whether the rule filters incoming or outgoing traffic.",
+                      "x-epack-kind": "enum",
+                      "x-epack-topic": "network_security",
+                      "x-epack-source": "https://cloud.google.com/compute/docs/reference/rest/v1/firewalls"
+                    },
+                    "action": {
+                      "type": "string",
+                      "description": "allow or deny.",
+                      "x-epack-label": "Action",
+                      "x-epack-summary": "Whether the rule allows or denies what it matches.",
+                      "x-epack-kind": "enum",
+                      "x-epack-topic": "network_security",
+                      "x-epack-source": "https://cloud.google.com/compute/docs/reference/rest/v1/firewalls"
+                    },
+                    "priority": {
+                      "type": "integer",
+                      "description": "The rule's priority, from 0 to 65535.",
+                      "x-epack-label": "Priority",
+                      "x-epack-summary": "The rule's priority. A lower number is evaluated first.",
+                      "minimum": 0,
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "network_security",
+                      "x-epack-source": "https://cloud.google.com/compute/docs/reference/rest/v1/firewalls"
+                    },
+                    "disabled": {
+                      "type": "boolean",
+                      "description": "Whether the rule is disabled, which makes it filter nothing.",
+                      "x-epack-label": "Disabled",
+                      "x-epack-summary": "Whether the rule is turned off.",
+                      "x-epack-on": "Disabled",
+                      "x-epack-off": "Enabled",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "network_security",
+                      "x-epack-source": "https://cloud.google.com/compute/docs/reference/rest/v1/firewalls"
+                    },
+                    "ports": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "x-epack-kind": "enum"
+                      },
+                      "description": "The protocols and ports the rule matches, such as tcp:22, tcp:20-25, or all for every protocol. A protocol alone matches every port.",
+                      "x-epack-label": "Protocols and ports",
+                      "x-epack-summary": "What traffic the rule matches.",
+                      "x-epack-topic": "network_security",
+                      "x-epack-source": "https://cloud.google.com/compute/docs/reference/rest/v1/firewalls"
+                    },
+                    "world_source": {
+                      "type": "boolean",
+                      "description": "Whether a source range has prefix length 0, such as 0.0.0.0/0 or ::/0. Written only for a security group, an enabled ingress rule.",
+                      "x-epack-label": "Source anywhere",
+                      "x-epack-summary": "Whether the rule matches traffic from any address.",
+                      "x-epack-on": "Anywhere",
+                      "x-epack-off": "Listed sources",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "network_security",
+                      "x-epack-source": "https://cloud.google.com/compute/docs/reference/rest/v1/firewalls"
+                    },
+                    "ssh_open": {
+                      "type": "boolean",
+                      "description": "Whether the rule allows a TCP connection to port 22 from any address. Written only for a security group.",
+                      "x-epack-label": "Open to SSH",
+                      "x-epack-summary": "Whether the rule lets SSH in from any address.",
+                      "x-epack-on": "Open",
+                      "x-epack-off": "Closed",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "network_security",
+                      "x-epack-source": "https://cloud.google.com/compute/docs/reference/rest/v1/firewalls"
+                    },
+                    "rdp_open": {
+                      "type": "boolean",
+                      "description": "Whether the rule allows a TCP connection to port 3389 from any address. Written only for a security group.",
+                      "x-epack-label": "Open to RDP",
+                      "x-epack-summary": "Whether the rule lets RDP in from any address.",
+                      "x-epack-on": "Open",
+                      "x-epack-off": "Closed",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "network_security",
+                      "x-epack-source": "https://cloud.google.com/compute/docs/reference/rest/v1/firewalls"
+                    }
+                  }
+                },
+                "x-epack-level": "audit",
+                "description": "One row per VPC firewall rule, egress and disabled ones included, in the order Google lists them. Left out below the audit level, and with a gap when the list could not be read.",
+                "x-epack-label": "Firewall rules",
+                "x-epack-summary": "Each of the project's VPC firewall rules.",
+                "x-epack-topic": "network_security",
+                "x-epack-source": "https://cloud.google.com/compute/docs/reference/rest/v1/firewalls"
+              },
+              "firewall_policies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "scope",
+                    "rule_count",
+                    "attached"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The policy's name.",
+                      "x-epack-label": "Policy name",
+                      "x-epack-summary": "The network firewall policy's name.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/compute/docs/reference/rest/v1/networkFirewallPolicies"
+                    },
+                    "scope": {
+                      "type": "string",
+                      "description": "global, or the region the policy belongs to.",
+                      "x-epack-label": "Scope",
+                      "x-epack-summary": "Whether the policy is global or regional.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "network_security",
+                      "x-epack-source": "https://cloud.google.com/compute/docs/reference/rest/v1/networkFirewallPolicies"
+                    },
+                    "rule_count": {
+                      "type": "integer",
+                      "description": "Rules in the policy, including the four goto_next rules Google adds at the lowest priorities.",
+                      "x-epack-label": "Rules",
+                      "x-epack-summary": "How many rules the policy holds, Google's default ones included.",
+                      "minimum": 0,
+                      "x-epack-kind": "count",
+                      "x-epack-topic": "network_security",
+                      "x-epack-source": "https://cloud.google.com/compute/docs/reference/rest/v1/networkFirewallPolicies"
+                    },
+                    "attached": {
+                      "type": "boolean",
+                      "description": "Whether the policy has an association with a network. An unattached policy filters nothing and is not a security group.",
+                      "x-epack-label": "Attached",
+                      "x-epack-summary": "Whether the policy is attached to a network, so it filters traffic.",
+                      "x-epack-on": "Attached",
+                      "x-epack-off": "Not attached",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "network_security",
+                      "x-epack-source": "https://cloud.google.com/firewall/docs/network-firewall-policies"
+                    },
+                    "ssh_open": {
+                      "type": "boolean",
+                      "description": "Whether the first enabled ingress rule that decides a TCP connection to port 22 from any address allows it. Written only for an attached policy.",
+                      "x-epack-label": "Open to SSH",
+                      "x-epack-summary": "Whether the policy lets SSH in from any address.",
+                      "x-epack-on": "Open",
+                      "x-epack-off": "Closed",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "network_security",
+                      "x-epack-source": "https://cloud.google.com/firewall/docs/firewall-policies-rule-details"
+                    },
+                    "rdp_open": {
+                      "type": "boolean",
+                      "description": "Whether the first enabled ingress rule that decides a TCP connection to port 3389 from any address allows it. Written only for an attached policy.",
+                      "x-epack-label": "Open to RDP",
+                      "x-epack-summary": "Whether the policy lets RDP in from any address.",
+                      "x-epack-on": "Open",
+                      "x-epack-off": "Closed",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "network_security",
+                      "x-epack-source": "https://cloud.google.com/firewall/docs/firewall-policies-rule-details"
+                    }
+                  }
+                },
+                "x-epack-level": "audit",
+                "description": "One row per global or regional network firewall policy, attached or not, the global ones first. Left out below the audit level, and with a gap when a list could not be read.",
+                "x-epack-label": "Network firewall policies",
+                "x-epack-summary": "Each of the project's network firewall policies.",
+                "x-epack-topic": "network_security",
+                "x-epack-source": "https://cloud.google.com/compute/docs/reference/rest/v1/networkFirewallPolicies"
+              }
+            }
+          },
+          "database": {
+            "type": "object",
+            "description": "How the project's Cloud SQL instances are exposed and backed up. Left out, with a gap, when the project could not be read.",
+            "x-epack-label": "Database",
+            "x-epack-summary": "Whether the project's Cloud SQL instances can be reached from the internet, run across zones, and keep backups.",
+            "x-epack-topic": "data_protection",
+            "x-epack-source": "https://cloud.google.com/sql/docs/postgres/admin-api/rest/v1beta4/instances",
+            "additionalProperties": false,
+            "properties": {
+              "databases_present": {
+                "type": "boolean",
+                "description": "Whether the instance list holds any instance. Cloud SQL Admin answers with no instances where it is turned off. Left out, with a gap, when the list could not be read.",
+                "x-epack-label": "Databases present",
+                "x-epack-summary": "Whether the project has any Cloud SQL instances.",
+                "x-epack-method": "Reads the project's Cloud SQL instance list, every page included, and is true when it holds an instance.",
+                "x-epack-on": "Present",
+                "x-epack-off": "None",
+                "x-epack-kind": "status",
+                "x-epack-topic": "data_protection",
+                "x-epack-source": "https://cloud.google.com/sql/docs/postgres/admin-api/rest/v1beta4/instances"
+              },
+              "database_count": {
+                "type": "integer",
+                "description": "Cloud SQL instances in the project, read replicas included. Left out below the audit level, and with a gap when the list could not be read.",
+                "x-epack-label": "Databases",
+                "x-epack-summary": "How many Cloud SQL instances the project has.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-empty": "No databases",
+                "x-epack-rollup": {
+                  "rows": "instances"
+                },
+                "x-epack-method": "Counts the project's Cloud SQL instances, every page of the list included.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "data_protection",
+                "x-epack-source": "https://cloud.google.com/sql/docs/postgres/admin-api/rest/v1beta4/instances"
+              },
+              "public_access_blocked_database_count": {
+                "type": "integer",
+                "description": "Instances whose ipv4Enabled is false. Left out below the audit level, and with a gap when the list could not be read.",
+                "x-epack-label": "Databases with public access blocked",
+                "x-epack-summary": "How many instances have no public IPv4 address.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-rollup": {
+                  "rows": "instances",
+                  "where": "/public_ip",
+                  "equals": false
+                },
+                "x-epack-method": "Counts the instances whose ipConfiguration.ipv4Enabled is false.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "network_security",
+                "x-epack-source": "https://cloud.google.com/sql/docs/postgres/configure-ip"
+              },
+              "public_access_blocked_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The share of instances with no public IPv4 address. A public address counts as reachable even with no authorized network, since Cloud SQL's connectors reach it over the internet with IAM credentials. Rounded down. Null when the project has no instances, and left out with a gap when an instance could not be judged.",
+                "x-epack-label": "Databases with public access blocked",
+                "x-epack-summary": "The share of instances that cannot be reached from the internet.",
+                "minimum": 0,
+                "maximum": 100,
+                "x-epack-method": "Divides the instances whose ipConfiguration.ipv4Enabled is false by all the project's instances.",
+                "x-epack-numerator": "public_access_blocked_database_count",
+                "x-epack-denominator": "database_count",
+                "x-epack-present": "databases_present",
+                "x-epack-rounding": "floor",
+                "x-epack-null": "The project has no Cloud SQL instances.",
+                "x-epack-kind": "percent",
+                "x-epack-topic": "network_security",
+                "x-epack-source": "https://cloud.google.com/sql/docs/postgres/configure-ip"
+              },
+              "multi_az_database_count": {
+                "type": "integer",
+                "description": "Instances whose availabilityType is REGIONAL. Left out below the audit level, and with a gap when an instance's availability could not be judged.",
+                "x-epack-label": "Databases across zones",
+                "x-epack-summary": "How many instances run with a standby in another zone.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-rollup": {
+                  "rows": "instances",
+                  "where": "/availability",
+                  "equals": "REGIONAL"
+                },
+                "x-epack-method": "Counts the instances whose settings.availabilityType is REGIONAL.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "backup_recovery",
+                "x-epack-source": "https://cloud.google.com/sql/docs/postgres/high-availability"
+              },
+              "multi_az_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The share of instances whose availabilityType is REGIONAL. It is evidence about configuration only and does not show that recovery works. Rounded down. Null when the project has no instances, and left out with a gap when an instance could not be judged.",
+                "x-epack-label": "Databases across zones",
+                "x-epack-summary": "The share of instances that run with a standby in another zone.",
+                "minimum": 0,
+                "maximum": 100,
+                "x-epack-method": "Divides the instances whose settings.availabilityType is REGIONAL by all the project's instances.",
+                "x-epack-numerator": "multi_az_database_count",
+                "x-epack-denominator": "database_count",
+                "x-epack-present": "databases_present",
+                "x-epack-rounding": "floor",
+                "x-epack-null": "The project has no Cloud SQL instances.",
+                "x-epack-kind": "percent",
+                "x-epack-topic": "backup_recovery",
+                "x-epack-source": "https://cloud.google.com/sql/docs/postgres/high-availability"
+              },
+              "backup_retention_days_min": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "The fewest retained automated backups across instances with backups on. Cloud SQL takes one a day, so N backups is N days. Null when no instance has backups on, and left out with a gap when an instance keeps backups by a unit other than count.",
+                "x-epack-label": "Minimum backup retention (days)",
+                "x-epack-summary": "The fewest days of automated backups an instance with backups on keeps.",
+                "minimum": 0,
+                "x-epack-null": "No instance has backups on.",
+                "x-epack-method": "Reads backupConfiguration on each instance with backups on and takes the fewest backupRetentionSettings.retainedBackups, kept by count.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "backup_recovery",
+                "x-epack-source": "https://cloud.google.com/sql/docs/postgres/backup-recovery/backups"
+              },
+              "instances": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "public_ip",
+                    "authorized_world",
+                    "availability",
+                    "backups_enabled",
+                    "point_in_time_recovery",
+                    "customer_managed_key"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The instance's name.",
+                      "x-epack-label": "Instance name",
+                      "x-epack-summary": "The Cloud SQL instance's name.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/sql/docs/postgres/admin-api/rest/v1beta4/instances"
+                    },
+                    "database_version": {
+                      "type": "string",
+                      "description": "Google's value, such as POSTGRES_16.",
+                      "x-epack-label": "Database version",
+                      "x-epack-summary": "The database engine and version.",
+                      "x-epack-kind": "enum",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/sql/docs/postgres/admin-api/rest/v1beta4/instances"
+                    },
+                    "region": {
+                      "type": "string",
+                      "description": "The instance's region.",
+                      "x-epack-label": "Region",
+                      "x-epack-summary": "Where the instance runs.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/sql/docs/postgres/admin-api/rest/v1beta4/instances"
+                    },
+                    "public_ip": {
+                      "type": "boolean",
+                      "description": "Whether ipv4Enabled is true. An instance with a public address can be reached from the internet through Cloud SQL's connectors even with no authorized network.",
+                      "x-epack-label": "Public IP",
+                      "x-epack-summary": "Whether the instance has a public IPv4 address.",
+                      "x-epack-on": "Public",
+                      "x-epack-off": "Private only",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "network_security",
+                      "x-epack-source": "https://cloud.google.com/sql/docs/postgres/configure-ip"
+                    },
+                    "authorized_world": {
+                      "type": "boolean",
+                      "description": "Whether an authorized network has prefix length 0, such as 0.0.0.0/0.",
+                      "x-epack-label": "Authorized from anywhere",
+                      "x-epack-summary": "Whether the instance accepts direct connections from any address.",
+                      "x-epack-on": "Anywhere",
+                      "x-epack-off": "Listed networks or none",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "network_security",
+                      "x-epack-source": "https://cloud.google.com/sql/docs/postgres/configure-ip"
+                    },
+                    "ssl_mode": {
+                      "type": "string",
+                      "description": "Google's sslMode, such as ENCRYPTED_ONLY.",
+                      "x-epack-label": "SSL mode",
+                      "x-epack-summary": "Which connections the instance requires to be encrypted.",
+                      "x-epack-kind": "enum",
+                      "x-epack-topic": "data_protection",
+                      "x-epack-source": "https://cloud.google.com/sql/docs/postgres/configure-ip"
+                    },
+                    "availability": {
+                      "type": "string",
+                      "description": "Google's availabilityType: ZONAL, or REGIONAL for a standby in another zone.",
+                      "x-epack-label": "Availability",
+                      "x-epack-summary": "Whether the instance runs in one zone or across zones.",
+                      "x-epack-kind": "enum",
+                      "x-epack-topic": "backup_recovery",
+                      "x-epack-source": "https://cloud.google.com/sql/docs/postgres/high-availability"
+                    },
+                    "backups_enabled": {
+                      "type": "boolean",
+                      "description": "Whether backupConfiguration.enabled is true.",
+                      "x-epack-label": "Backups enabled",
+                      "x-epack-summary": "Whether automated backups are on.",
+                      "x-epack-on": "On",
+                      "x-epack-off": "Off",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "backup_recovery",
+                      "x-epack-source": "https://cloud.google.com/sql/docs/postgres/backup-recovery/backups"
+                    },
+                    "retained_backups": {
+                      "type": "integer",
+                      "description": "backupRetentionSettings.retainedBackups. Left out when backups are off, or when the instance keeps backups by a unit other than count.",
+                      "x-epack-label": "Retained backups",
+                      "x-epack-summary": "How many automated backups the instance keeps, one taken a day.",
+                      "minimum": 0,
+                      "x-epack-kind": "count",
+                      "x-epack-topic": "backup_recovery",
+                      "x-epack-source": "https://cloud.google.com/sql/docs/postgres/backup-recovery/backups"
+                    },
+                    "point_in_time_recovery": {
+                      "type": "boolean",
+                      "description": "Whether pointInTimeRecoveryEnabled is true. False when backups are off.",
+                      "x-epack-label": "Point-in-time recovery",
+                      "x-epack-summary": "Whether the instance can be restored to any moment within its log retention.",
+                      "x-epack-on": "On",
+                      "x-epack-off": "Off",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "backup_recovery",
+                      "x-epack-source": "https://cloud.google.com/sql/docs/postgres/backup-recovery/backups"
+                    },
+                    "customer_managed_key": {
+                      "type": "boolean",
+                      "description": "Whether diskEncryptionConfiguration names a Cloud KMS key. Every instance is encrypted at rest either way.",
+                      "x-epack-label": "Customer-managed key",
+                      "x-epack-summary": "Whether the instance's disk is encrypted with a key the customer manages.",
+                      "x-epack-on": "Customer-managed",
+                      "x-epack-off": "Google-managed",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "data_protection",
+                      "x-epack-source": "https://cloud.google.com/sql/docs/postgres/admin-api/rest/v1beta4/instances"
+                    },
+                    "activation_policy": {
+                      "type": "string",
+                      "description": "Google's activationPolicy: ALWAYS, or NEVER for a stopped instance.",
+                      "x-epack-label": "Activation policy",
+                      "x-epack-summary": "Whether the instance is set to run.",
+                      "x-epack-kind": "enum",
+                      "x-epack-topic": "context",
+                      "x-epack-source": "https://cloud.google.com/sql/docs/postgres/admin-api/rest/v1beta4/instances"
+                    }
+                  }
+                },
+                "x-epack-level": "audit",
+                "description": "One row per Cloud SQL instance, in the order Google lists them. Left out below the audit level, and with a gap when the list could not be read.",
+                "x-epack-label": "Instances",
+                "x-epack-summary": "Each of the project's Cloud SQL instances.",
+                "x-epack-topic": "data_protection",
+                "x-epack-source": "https://cloud.google.com/sql/docs/postgres/admin-api/rest/v1beta4/instances"
+              }
+            }
+          },
+          "threat_detection": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "state"
+            ],
+            "description": "Event Threat Detection's effective state for the project, which Security Command Center answers even where it is not turned on. Left out, with a gap, when the project or the state could not be read.",
+            "x-epack-label": "Threat detection",
+            "x-epack-summary": "Whether Security Command Center's Event Threat Detection watches the project's logs for threats.",
+            "x-epack-topic": "logging_monitoring",
+            "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/security-center-management/rest/v1/projects.locations.securityCenterServices",
+            "properties": {
+              "state": {
+                "type": "string",
+                "description": "Google's effectiveEnablementState: ENABLED, DISABLED, or INGEST_ONLY.",
+                "x-epack-label": "State",
+                "x-epack-summary": "Event Threat Detection's effective state for the project.",
+                "x-epack-kind": "enum",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/security-center-management/rest/v1/projects.locations.securityCenterServices"
+              },
+              "enabled": {
+                "type": "boolean",
+                "description": "True when the effective state is ENABLED and false when it is DISABLED. Left out, with a gap, for another state, such as INGEST_ONLY, which the collector takes both ways.",
+                "x-epack-label": "Threat detection enabled",
+                "x-epack-summary": "Whether Event Threat Detection is on for the project.",
+                "x-epack-method": "Reads Event Threat Detection's effectiveEnablementState for the project from the Security Command Center Management API and is true when it is ENABLED.",
+                "x-epack-goal": true,
+                "x-epack-on": "Enabled",
+                "x-epack-off": "Disabled",
+                "x-epack-kind": "status",
+                "x-epack-topic": "logging_monitoring",
+                "x-epack-source": "https://cloud.google.com/security-command-center/docs/reference/security-center-management/rest/v1/projects.locations.securityCenterServices"
+              }
+            }
+          },
+          "access": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Who holds a role in the project: a person, or a person in a group, named in an IAM policy on the project, on a folder or the organization above it, or on a resource in it. Service accounts are credentials, not members. Left out, with a gap, when the project could not be read.",
+            "x-epack-label": "Members and admins",
+            "x-epack-summary": "The people who hold a role in the project, and the admins among them.",
+            "x-epack-topic": "identity_access",
+            "x-epack-source": "https://cloud.google.com/iam/docs/overview",
+            "properties": {
+              "members_present": {
+                "type": "boolean",
+                "description": "Whether any person holds a role. Left out, with a gap, when a policy or a group could not be read, or a policy names a domain: or workforce identity pool principal, whose people the collector can't list.",
+                "x-epack-label": "Members present",
+                "x-epack-summary": "Whether any person holds a role.",
+                "x-epack-method": "Reads the IAM policies of the project, of each folder and the organization above it, and of the resources in it from Cloud Asset Inventory, and the people in each group they name from Cloud Identity, and is true when it finds a person.",
+                "x-epack-on": "Present",
+                "x-epack-off": "None",
+                "x-epack-kind": "status",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+              },
+              "member_count": {
+                "type": "integer",
+                "description": "People who hold a role, each counted once. Left out below the audit level, and with a gap when a member could not be read.",
+                "x-epack-label": "Members",
+                "x-epack-summary": "How many people hold a role.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-empty": "No members",
+                "x-epack-method": "Counts the distinct user: principals, and the people in each group: principal, named in the IAM policies of the project, of each folder and the organization above it, and of the resources in it. A binding with a condition counts as held.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+              },
+              "external_members_present": {
+                "type": "boolean",
+                "description": "Whether a member's email domain is not the organization's primary domain. Left out, with a gap, when the members or the organization's domain could not be read.",
+                "x-epack-label": "External members present",
+                "x-epack-summary": "Whether any member comes from outside the organization.",
+                "x-epack-method": "Compares each member's email domain with the organization's primary domain, its display name.",
+                "x-epack-on": "Present",
+                "x-epack-off": "None",
+                "x-epack-kind": "status",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+              },
+              "external_member_count": {
+                "type": "integer",
+                "description": "Members whose email domain is not the organization's primary domain. Left out below the audit level, and with a gap when the members or the domain could not be read.",
+                "x-epack-label": "External members",
+                "x-epack-summary": "How many members come from outside the organization.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-method": "Counts the members whose email domain is not the organization's primary domain.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+              },
+              "admins_present": {
+                "type": "boolean",
+                "description": "Whether a member holds, on the project or above it, Owner, Editor, or a role whose permissions change IAM policies on a project, a folder or the organization. A role on a single resource never makes an admin. Left out, with a gap, when a role's permissions or a group could not be read and it would decide.",
+                "x-epack-label": "Admins present",
+                "x-epack-summary": "Whether any member is an admin.",
+                "x-epack-method": "Reads the permissions of each role a person holds on the project or above it, and is true when one is Owner or Editor or includes resourcemanager.projects.setIamPolicy, resourcemanager.folders.setIamPolicy or resourcemanager.organizations.setIamPolicy.",
+                "x-epack-on": "Present",
+                "x-epack-off": "None",
+                "x-epack-kind": "status",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/roles/get"
+              },
+              "admin_count": {
+                "type": "integer",
+                "description": "Members who are admins, each counted once. Left out below the audit level, and with a gap when an admin could not be judged.",
+                "x-epack-label": "Admins",
+                "x-epack-summary": "How many members are admins.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-method": "Counts the members who hold, on the project or above it, Owner, Editor, or a role that includes a setIamPolicy permission on a project, folder or the organization.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/roles/get"
+              },
+              "admin_share_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Admins as a share of members, rounded up. Null when there are no members, and left out with a gap when either count could not be read.",
+                "x-epack-label": "Admin share",
+                "x-epack-summary": "The share of members who are admins.",
+                "minimum": 0,
+                "maximum": 100,
+                "x-epack-numerator": "admin_count",
+                "x-epack-denominator": "member_count",
+                "x-epack-present": "members_present",
+                "x-epack-rounding": "ceil",
+                "x-epack-null": "No one holds a role.",
+                "x-epack-method": "Divides the admins by the members.",
+                "x-epack-kind": "percent",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/roles/get"
+              },
+              "members": {
+                "type": "array",
+                "x-epack-level": "internal",
+                "x-epack-personal": true,
+                "description": "One row per member, by email address, sorted. Written at the internal level only.",
+                "x-epack-label": "Member list",
+                "x-epack-summary": "Each person who holds a role, and whether they are external or an admin.",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/identity/docs/reference/rest/v1/groups.memberships/searchTransitiveMemberships",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "principal"
+                  ],
+                  "properties": {
+                    "principal": {
+                      "type": "string",
+                      "description": "The member's email address, lower case.",
+                      "x-epack-label": "Principal",
+                      "x-epack-summary": "The member's email address.",
+                      "x-epack-personal": true,
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+                    },
+                    "external": {
+                      "type": "boolean",
+                      "description": "Whether the email domain is not the organization's primary domain.",
+                      "x-epack-label": "External",
+                      "x-epack-summary": "Whether the member comes from outside the organization.",
+                      "x-epack-on": "External",
+                      "x-epack-off": "Internal",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+                    },
+                    "admin": {
+                      "type": "boolean",
+                      "description": "Whether the member holds an admin role on the project or above it.",
+                      "x-epack-label": "Admin",
+                      "x-epack-summary": "Whether the member is an admin.",
+                      "x-epack-on": "Admin",
+                      "x-epack-off": "Not an admin",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/roles/get"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "credentials": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "The machine credentials in the project: enabled service accounts and API keys. Left out, with a gap, when the project could not be read.",
+            "x-epack-label": "Machine credentials",
+            "x-epack-summary": "Service accounts and API keys in the project, and how long-lived, unrestricted and powerful they are.",
+            "x-epack-topic": "identity_access",
+            "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts/list",
+            "properties": {
+              "credentials_present": {
+                "type": "boolean",
+                "description": "Whether there is any enabled service account or API key in the project. Left out, with a gap, when a list could not be read.",
+                "x-epack-label": "Credentials present",
+                "x-epack-summary": "Whether there are any machine credentials.",
+                "x-epack-method": "Reads the service account list and the API key list and is true when either holds an enabled credential.",
+                "x-epack-on": "Present",
+                "x-epack-off": "None",
+                "x-epack-kind": "status",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts/list"
+              },
+              "credential_count": {
+                "type": "integer",
+                "description": "Enabled service accounts and API keys in the project. A disabled service account can't sign in, and Google's service agents are not in the list. Left out below the audit level, and with a gap when a list could not be read.",
+                "x-epack-label": "Credentials",
+                "x-epack-summary": "How many machine credentials there are.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-empty": "No machine credentials",
+                "x-epack-method": "Counts the enabled service accounts and the API keys, every page included.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts/list"
+              },
+              "never_expiring_credential_count": {
+                "type": "integer",
+                "description": "Credentials that never expire: a service account with an active key Google made, valid until 9999-12-31, or an API key with no expiry time. Left out below the audit level, and with a gap when a credential could not be judged.",
+                "x-epack-label": "Never-expiring credentials",
+                "x-epack-summary": "How many credentials never expire.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-goal": "zero",
+                "x-epack-method": "Counts the enabled service accounts with an active user-managed key whose validBeforeTime is 9999-12-31T23:59:59Z, and the API keys with no expireTime.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts.keys/list"
+              },
+              "never_expiring_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The share of credentials that never expire: a service account with an active key Google made, valid until 9999-12-31, or an API key with no expiry time, rounded up. Null when there are no credentials, and left out with a gap when a credential could not be judged.",
+                "x-epack-label": "Never-expiring credentials",
+                "x-epack-summary": "The share of credentials that never expire.",
+                "minimum": 0,
+                "maximum": 100,
+                "x-epack-goal": "zero",
+                "x-epack-numerator": "never_expiring_credential_count",
+                "x-epack-denominator": "credential_count",
+                "x-epack-present": "credentials_present",
+                "x-epack-rounding": "ceil",
+                "x-epack-null": "There are no machine credentials.",
+                "x-epack-method": "Divides the enabled service accounts with an active user-managed key whose validBeforeTime is 9999-12-31T23:59:59Z, and the API keys with no expireTime by all the credentials.",
+                "x-epack-kind": "percent",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts.keys/list"
+              },
+              "rotation_overdue_credential_count": {
+                "type": "integer",
+                "description": "Credentials that are overdue for rotation: a service account with an active key that started more than 90 days before the run, or an API key made more than 90 days before it. Left out below the audit level, and with a gap when a credential could not be judged.",
+                "x-epack-label": "Rotation-overdue credentials",
+                "x-epack-summary": "How many credentials are older than 90 days.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-goal": "zero",
+                "x-epack-method": "Counts the enabled service accounts with an active user-managed key whose validAfterTime is more than 90 days before the run, and the API keys whose createTime is.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts.keys/list"
+              },
+              "rotation_overdue_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The share of credentials that are overdue for rotation: a service account with an active key that started more than 90 days before the run, or an API key made more than 90 days before it, rounded up. Null when there are no credentials, and left out with a gap when a credential could not be judged.",
+                "x-epack-label": "Rotation-overdue credentials",
+                "x-epack-summary": "The share of credentials that are older than 90 days.",
+                "minimum": 0,
+                "maximum": 100,
+                "x-epack-goal": "zero",
+                "x-epack-numerator": "rotation_overdue_credential_count",
+                "x-epack-denominator": "credential_count",
+                "x-epack-present": "credentials_present",
+                "x-epack-rounding": "ceil",
+                "x-epack-null": "There are no machine credentials.",
+                "x-epack-method": "Divides the enabled service accounts with an active user-managed key whose validAfterTime is more than 90 days before the run, and the API keys whose createTime is by all the credentials.",
+                "x-epack-kind": "percent",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts.keys/list"
+              },
+              "unrestricted_credential_count": {
+                "type": "integer",
+                "description": "Credentials that are unrestricted: a service account holding Owner on the project or above, or an API key with neither an API target nor an application restriction (spec question 9). Left out below the audit level, and with a gap when a credential could not be judged.",
+                "x-epack-label": "Unrestricted credentials",
+                "x-epack-summary": "How many credentials have full access with no limit.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-goal": "zero",
+                "x-epack-method": "Counts the enabled service accounts holding roles/owner on the project or above, directly or through a group, and the API keys with no restrictions.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/understanding-roles"
+              },
+              "unrestricted_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The share of credentials that are unrestricted: a service account holding Owner on the project or above, or an API key with neither an API target nor an application restriction (spec question 9), rounded up. Null when there are no credentials, and left out with a gap when a credential could not be judged.",
+                "x-epack-label": "Unrestricted credentials",
+                "x-epack-summary": "The share of credentials that have full access with no limit.",
+                "minimum": 0,
+                "maximum": 100,
+                "x-epack-goal": "zero",
+                "x-epack-numerator": "unrestricted_credential_count",
+                "x-epack-denominator": "credential_count",
+                "x-epack-present": "credentials_present",
+                "x-epack-rounding": "ceil",
+                "x-epack-null": "There are no machine credentials.",
+                "x-epack-method": "Divides the enabled service accounts holding roles/owner on the project or above, directly or through a group, and the API keys with no restrictions by all the credentials.",
+                "x-epack-kind": "percent",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/understanding-roles"
+              },
+              "write_access_credential_count": {
+                "type": "integer",
+                "description": "Credentials that can write or administer: a service account holding on the project or above any role but Google's read-only ones, such as Viewer and roles named for viewers or readers, or an API key with no API target. An API key limited to chosen APIs, or a service account holding a custom role, is taken both ways (spec question 10). Left out below the audit level, and with a gap when a credential could not be judged.",
+                "x-epack-label": "Write-access credentials",
+                "x-epack-summary": "How many credentials can write or administer.",
+                "minimum": 0,
+                "x-epack-level": "audit",
+                "x-epack-goal": "zero",
+                "x-epack-method": "Counts the enabled service accounts holding on the project or above a role other than roles/viewer, roles/browser, roles/iam.securityReviewer and predefined roles named for viewers or readers, and the API keys with no API target.",
+                "x-epack-kind": "count",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/understanding-roles"
+              },
+              "write_access_pct": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The share of credentials that can write or administer: a service account holding on the project or above any role but Google's read-only ones, such as Viewer and roles named for viewers or readers, or an API key with no API target. An API key limited to chosen APIs, or a service account holding a custom role, is taken both ways (spec question 10), rounded up. Null when there are no credentials, and left out with a gap when a credential could not be judged.",
+                "x-epack-label": "Write-access credentials",
+                "x-epack-summary": "The share of credentials that can write or administer.",
+                "minimum": 0,
+                "maximum": 100,
+                "x-epack-goal": "zero",
+                "x-epack-numerator": "write_access_credential_count",
+                "x-epack-denominator": "credential_count",
+                "x-epack-present": "credentials_present",
+                "x-epack-rounding": "ceil",
+                "x-epack-null": "There are no machine credentials.",
+                "x-epack-method": "Divides the enabled service accounts holding on the project or above a role other than roles/viewer, roles/browser, roles/iam.securityReviewer and predefined roles named for viewers or readers, and the API keys with no API target by all the credentials.",
+                "x-epack-kind": "percent",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/understanding-roles"
+              },
+              "service_accounts": {
+                "type": "array",
+                "x-epack-level": "audit",
+                "description": "One row per enabled service account, in the order Google lists them. Left out below the audit level, and with a gap when the list could not be read.",
+                "x-epack-label": "Service accounts",
+                "x-epack-summary": "Each enabled service account and how its keys and roles are judged.",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts/list",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "email"
+                  ],
+                  "properties": {
+                    "email": {
+                      "type": "string",
+                      "description": "The service account's email address.",
+                      "x-epack-label": "Service account",
+                      "x-epack-summary": "The service account's email address, which names its project.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts/list"
+                    },
+                    "active_keys": {
+                      "type": "integer",
+                      "description": "User-managed keys that are not disabled and whose validBeforeTime is ahead. Left out, with a gap, when the account's keys could not be read.",
+                      "x-epack-label": "Active keys",
+                      "x-epack-summary": "How many user-managed keys the account can sign in with now.",
+                      "minimum": 0,
+                      "x-epack-kind": "count",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts.keys/list"
+                    },
+                    "never_expiring": {
+                      "type": "boolean",
+                      "description": "Whether an active key reads valid until 9999-12-31.",
+                      "x-epack-label": "Never expiring",
+                      "x-epack-summary": "Whether an active key never expires.",
+                      "x-epack-on": "Never expires",
+                      "x-epack-off": "Expires or no key",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts.keys/list"
+                    },
+                    "rotation_overdue": {
+                      "type": "boolean",
+                      "description": "Whether an active key started more than 90 days before the run.",
+                      "x-epack-label": "Rotation overdue",
+                      "x-epack-summary": "Whether an active key is older than 90 days.",
+                      "x-epack-on": "Overdue",
+                      "x-epack-off": "Current or no key",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts.keys/list"
+                    },
+                    "unrestricted": {
+                      "type": "boolean",
+                      "description": "Whether the account holds roles/owner on the project or above.",
+                      "x-epack-label": "Unrestricted",
+                      "x-epack-summary": "Whether the account holds Owner on the project or above.",
+                      "x-epack-on": "Unrestricted",
+                      "x-epack-off": "Restricted",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/iam/docs/understanding-roles"
+                    },
+                    "write_access": {
+                      "type": "boolean",
+                      "description": "Whether the account holds a role other than Google's read-only ones on the project or above. Left out, with a gap, for a custom role.",
+                      "x-epack-label": "Write access",
+                      "x-epack-summary": "Whether the account can write or administer.",
+                      "x-epack-on": "Can write",
+                      "x-epack-off": "Read only",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/iam/docs/understanding-roles"
+                    }
+                  }
+                }
+              },
+              "api_keys": {
+                "type": "array",
+                "x-epack-level": "audit",
+                "description": "One row per API key, by display name, in the order Google lists them. Left out below the audit level, and with a gap when the list could not be read.",
+                "x-epack-label": "API keys",
+                "x-epack-summary": "Each API key and how it is judged.",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/api-keys/docs/reference/rest/v2/projects.locations.keys",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "never_expiring",
+                    "rotation_overdue",
+                    "unrestricted"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "The key's display name. The key string is never read.",
+                      "x-epack-label": "Key name",
+                      "x-epack-summary": "The API key's display name.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/api-keys/docs/reference/rest/v2/projects.locations.keys"
+                    },
+                    "never_expiring": {
+                      "type": "boolean",
+                      "description": "Whether expireTime is missing.",
+                      "x-epack-label": "Never expiring",
+                      "x-epack-summary": "Whether the key has no expiry time.",
+                      "x-epack-on": "Never expires",
+                      "x-epack-off": "Expires",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/api-keys/docs/reference/rest/v2/projects.locations.keys"
+                    },
+                    "rotation_overdue": {
+                      "type": "boolean",
+                      "description": "Whether createTime is more than 90 days before the run.",
+                      "x-epack-label": "Rotation overdue",
+                      "x-epack-summary": "Whether the key is older than 90 days.",
+                      "x-epack-on": "Overdue",
+                      "x-epack-off": "Current",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/api-keys/docs/reference/rest/v2/projects.locations.keys"
+                    },
+                    "unrestricted": {
+                      "type": "boolean",
+                      "description": "Whether the key has neither an API target nor an application restriction.",
+                      "x-epack-label": "Unrestricted",
+                      "x-epack-summary": "Whether the key has no restriction at all.",
+                      "x-epack-on": "Unrestricted",
+                      "x-epack-off": "Restricted",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/api-keys/docs/reference/rest/v2/projects.locations.keys"
+                    },
+                    "write_access": {
+                      "type": "boolean",
+                      "description": "True for a key with no API target. Left out, with a gap, for a key limited to chosen APIs.",
+                      "x-epack-label": "Write access",
+                      "x-epack-summary": "Whether the key can call any API it is enabled for.",
+                      "x-epack-on": "Can write",
+                      "x-epack-off": "Read only",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/api-keys/docs/reference/rest/v2/projects.locations.keys"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

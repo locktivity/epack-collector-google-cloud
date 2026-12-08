@@ -1,0 +1,17 @@
+{
+  "trust": {
+    "question": "Do they pass?",
+    "summary": "Flags and percentages for each project in the order of project_ids, and member and credential values in total: Data Access audit logs, bucket exposure, SSH and RDP open to the world, Cloud SQL reachability and backups, Event Threat Detection, admin share, and credential lifetime and power. The organization's primary domain. No IDs, counts, rows, or email addresses.",
+    "access": ["resourcemanager.projects.get", "resourcemanager.projects.getIamPolicy", "resourcemanager.folders.getIamPolicy", "resourcemanager.organizations.get", "resourcemanager.organizations.getIamPolicy", "cloudasset.assets.searchAllIamPolicies", "iam.roles.get", "iam.serviceAccounts.list", "iam.serviceAccountKeys.list", "apikeys.keys.list", "storage.buckets.list", "storage.buckets.get", "storage.buckets.getIpFilter", "storage.buckets.exemptFromIpFilter", "orgpolicy.policy.get", "accesscontextmanager.policies.list", "accesscontextmanager.servicePerimeters.list", "compute.firewalls.list", "compute.firewallPolicies.list", "compute.regionFirewallPolicies.list", "cloudsql.instances.list", "securitycentermanagement.securityCenterServices.get", "Groups Reader admin role"]
+  },
+  "audit": {
+    "question": "Where is the gap?",
+    "summary": "Adds the organization ID, project IDs and numbers, the folders above each project, the count behind each percentage, and a row for each log sink, bucket, perimeter, firewall rule, network firewall policy, Cloud SQL instance, service account, and API key.",
+    "access": ["logging.sinks.list"]
+  },
+  "internal": {
+    "question": "Who or what specifically?",
+    "summary": "Adds a row for each member, in total and per project, with their email address and whether they are external or an admin.",
+    "access": []
+  }
+}
