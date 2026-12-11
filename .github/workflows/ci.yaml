@@ -16,7 +16,7 @@ jobs:
   # conformance, and govulncheck. On a pull request it also compares each
   # scenario's output with the latest release's.
   collector:
-    uses: locktivity/epack/.github/workflows/collector-ci.yaml@c5b848ecb124f794ca08a588b48b8d1e930c48cd # v0.14.3
+    uses: locktivity/epack/.github/workflows/collector-ci.yaml@119d1c6c35132d63ae13db066cb2f2258155d778 # engineering-evidence_diff_reuse
     with:
       name: google-cloud
       conformance-secrets: GOOGLE_OAUTH_ACCESS_TOKEN
