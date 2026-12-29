@@ -305,7 +305,7 @@ func filterJudgment(ctx context.Context, client *googlecloud.Client, b bucketAns
 // caller that holds storage.buckets.exemptFromIpFilter. A bucket Asset
 // Inventory holds no policy for, such as one made minutes before the run,
 // is taken both ways.
-func publicGrant(resources map[string][]assetBinding, searchErr error, bucket string) judgment {
+func publicGrant(resources map[string][]iamBinding, searchErr error, bucket string) judgment {
 	if searchErr != nil {
 		return judgment{err: searchErr}
 	}

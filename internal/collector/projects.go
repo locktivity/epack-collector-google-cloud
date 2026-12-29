@@ -31,6 +31,12 @@ type projectRead struct {
 // ok reports whether the project could be read.
 func (r projectRead) ok() bool { return r.readable != nil && *r.readable }
 
+// policyNames are the project and each resource above it, nearest first, as
+// their IAM policies are read.
+func (r projectRead) policyNames() []string {
+	return append([]string{"projects/" + r.id}, r.ancestors...)
+}
+
 // readProjects reads each configured project and the folders and
 // organization above it, in the order project_ids lists them.
 func readProjects(ctx context.Context, client *googlecloud.Client, ids []string, limit int) []projectRead {

@@ -84,7 +84,14 @@ For each project, and in total across the readable projects, the collector count
 - A member is an admin when they hold, on the project or above it, Owner, Editor, or a role with a permission that changes IAM policies on a project, folder or the organization. A role granted on a single resource never makes an admin.
 - A role granted with a condition counts as held.
 
-At the `audit` level the collector adds the counts, and a row for each member with their email address and whether they are external or an admin. Google Cloud IAM identifies people by email address, so the rows have no names.
+At the `audit` level the collector adds the counts, and a row for each member with their email address, whether they are external or an admin, and the roles they hold. Google Cloud IAM identifies people by email address, so the rows have no names.
+
+Each role in a member's `roles` has:
+
+- `role`: the role's full name, such as `roles/editor`.
+- `granted_on`: the project, folder, organization or resource whose IAM policy grants it. A role on a folder or the organization reaches every project under it, so it is listed in each of those projects' rows.
+- `group`: the Google group the policy names, when the member holds the role through one. With nested groups this is the outer group, the one in the policy.
+- `conditional`: whether the grant has a condition, such as an end date. The collector doesn't evaluate conditions, so check a conditional role in the Google Cloud console.
 
 ### Credentials
 

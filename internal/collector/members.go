@@ -1,6 +1,7 @@
 package collector
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -8,6 +9,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/locktivity/epack/componentsdk"
@@ -203,17 +205,51 @@ func (a *roleAnswer) Validate() error {
 	return nil
 }
 
+// Grant is one role a member holds: where it is granted, and the group it
+// comes through when no policy names the member.
+type Grant struct {
+	Role        string `json:"role"`
+	GrantedOn   string `json:"granted_on"`
+	Group       string `json:"group,omitempty"`
+	Conditional bool   `json:"conditional"`
+}
+
+// grants is a member's roles, each once however many projects sit under the
+// resource it is granted on.
+type grants map[Grant]bool
+
+func (g grants) sorted() []Grant {
+	return slices.SortedFunc(maps.Keys(g), func(a, b Grant) int {
+		return cmp.Or(
+			strings.Compare(a.Role, b.Role),
+			strings.Compare(a.GrantedOn, b.GrantedOn),
+			strings.Compare(a.Group, b.Group),
+			strings.Compare(strconv.FormatBool(a.Conditional), strconv.FormatBool(b.Conditional)),
+		)
+	})
+}
+
 // access is who holds a role in one project, or across the projects.
 // membersErr is set when a member could not be read, and adminsErr when an
 // admin could not be judged.
 type access struct {
-	members    map[string]bool
+	members    map[string]grants
 	admins     map[string]bool
 	membersErr error
 	adminsErr  error
 }
 
-func newAccess() *access { return &access{members: map[string]bool{}, admins: map[string]bool{}} }
+func newAccess() *access { return &access{members: map[string]grants{}, admins: map[string]bool{}} }
+
+// hold records that person holds each of the roles.
+func (a *access) hold(person string, roles ...Grant) {
+	if a.members[person] == nil {
+		a.members[person] = grants{}
+	}
+	for _, g := range roles {
+		a.members[person][g] = true
+	}
+}
 
 func (a *access) membersUnknown(err error) {
 	if a.membersErr == nil {
@@ -229,8 +265,9 @@ func (a *access) adminsUnknown(err error) {
 
 // add merges b into a, for the totals across the projects.
 func (a *access) add(b *access) {
-	for m := range b.members {
-		a.members[m] = true
+	for m, held := range b.members {
+		a.hold(m)
+		maps.Copy(a.members[m], held)
 	}
 	for m := range b.admins {
 		a.admins[m] = true
@@ -242,6 +279,11 @@ func (a *access) add(b *access) {
 		a.adminsUnknown(b.adminsErr)
 	}
 }
+
+// orgPolicyResource starts the name of an organization policy. It has no IAM
+// policy of its own, and Cloud Asset Inventory gives the project's in its
+// place, which would list each of the project's grants again.
+const orgPolicyResource = "//orgpolicy.googleapis.com/"
 
 // readAccess works out who holds a role in the project: a person, or a
 // group's person, named in the IAM policy of the project, of a folder or
@@ -257,7 +299,8 @@ func readAccess(ctx context.Context, iam *policies, search *assets, people *grou
 		out.membersUnknown(err)
 		out.adminsUnknown(err)
 	}
-	for _, policy := range hierarchy {
+	names := project.policyNames()
+	for i, policy := range hierarchy {
 		for _, b := range policy.Bindings {
 			holders, err := bindingPeople(ctx, people, b)
 			if err != nil {
@@ -271,10 +314,10 @@ func readAccess(ctx context.Context, iam *policies, search *assets, people *grou
 			if roleErr != nil {
 				out.adminsUnknown(roleErr)
 			}
-			for _, person := range holders {
-				out.members[person] = true
+			for _, h := range holders {
+				out.hold(h.person, h.grant(b, names[i]))
 				if admin {
-					out.admins[person] = true
+					out.admins[h.person] = true
 				}
 			}
 		}
@@ -287,38 +330,48 @@ func readAccess(ctx context.Context, iam *policies, search *assets, people *grou
 	}
 	self := "//cloudresourcemanager.googleapis.com/projects/" + project.id
 	for _, resource := range slices.Sorted(maps.Keys(resources)) {
-		if resource == self {
+		if resource == self || strings.HasPrefix(resource, orgPolicyResource) {
 			continue
 		}
 		for _, b := range resources[resource] {
-			holders, err := bindingPeople(ctx, people, iamBinding(b))
+			holders, err := bindingPeople(ctx, people, b)
 			if err != nil {
 				out.membersUnknown(err)
 			}
-			for _, person := range holders {
-				out.members[person] = true
+			for _, h := range holders {
+				out.hold(h.person, h.grant(b, resource))
 			}
 		}
 	}
 	return out
 }
 
+// holder is a person a binding grants its role to, and the group it names
+// when it does not name the person.
+type holder struct{ person, group string }
+
+func (h holder) grant(b iamBinding, on string) Grant {
+	return Grant{Role: b.Role, GrantedOn: on, Group: h.group, Conditional: b.Condition != nil}
+}
+
 // bindingPeople returns the people a binding grants its role to, and the
 // first error reading them.
-func bindingPeople(ctx context.Context, people *groups, b iamBinding) ([]string, error) {
-	var out []string
+func bindingPeople(ctx context.Context, people *groups, b iamBinding) ([]holder, error) {
+	var out []holder
 	var first error
 	for _, member := range b.Members {
 		kind, id := classify(member)
 		switch kind {
 		case principalPerson:
-			out = append(out, id)
+			out = append(out, holder{person: id})
 		case principalGroup:
 			inGroup, err := people.people(ctx, id)
 			if err != nil && first == nil {
 				first = err
 			}
-			out = append(out, inGroup...)
+			for _, person := range inGroup {
+				out = append(out, holder{person: person, group: id})
+			}
 		case principalUnknown:
 			if first == nil {
 				first = unknownPrincipal(member)

@@ -207,6 +207,22 @@ For three projects, the third of which the service account holds no role on, `ar
 
 The second project has Compute Engine turned off and no Cloud SQL instances, so its percentages over firewalls and instances are null. It has no Security Command Center, so its findings are left out. The third project is left out of the totals.
 
+At the `audit` level, `access` also has a row for each member with the roles they hold:
+
+```json
+"members": [
+  {
+    "principal": "ana@example.com",
+    "external": false,
+    "admin": true,
+    "roles": [
+      {"role": "roles/editor", "granted_on": "projects/example-prod", "group": "platform@example.com", "conditional": false},
+      {"role": "roles/storage.objectViewer", "granted_on": "//storage.googleapis.com/example-exports", "conditional": false}
+    ]
+  }
+]
+```
+
 `artifacts/google-cloud.access-posture.json` has the members, admins and credentials in the normalized form:
 
 ```json

@@ -46,7 +46,7 @@ func TestJudgmentsAtScale(t *testing.T) {
 			})
 		}
 		iam.read.put("projects/"+id, p, nil)
-		search.read.put(id, map[string][]assetBinding{
+		search.read.put(id, map[string][]iamBinding{
 			"//cloudresourcemanager.googleapis.com/projects/" + id: nil,
 			"//storage.googleapis.com/" + id + "-bucket":           {{Role: "roles/storage.objectViewer", Members: []string{"user:reader@example.com"}}},
 		}, nil)

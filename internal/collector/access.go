@@ -24,11 +24,12 @@ type AccessSummary struct {
 }
 
 // Member is one person who holds a role, by email address. Rows are written
-// from the audit level, so a reviewer can check who has access.
+// from the audit level, so a reviewer can check who has access and why.
 type Member struct {
-	Principal string `json:"principal"`
-	External  *bool  `json:"external,omitempty"`
-	Admin     *bool  `json:"admin,omitempty"`
+	Principal string  `json:"principal"`
+	External  *bool   `json:"external,omitempty"`
+	Admin     *bool   `json:"admin,omitempty"`
+	Roles     []Grant `json:"roles"`
 }
 
 // external judges whether a person comes from outside the organization:
@@ -104,7 +105,7 @@ func accessSummary(level componentsdk.Level, gaps gapLog, base string, a *access
 	if audit && a.membersErr == nil {
 		out.Members = make([]Member, len(people))
 		for j, p := range people {
-			row := Member{Principal: p}
+			row := Member{Principal: p, Roles: a.members[p].sorted()}
 			ext := external(p, domain, domainErr)
 			row.External = ext.value
 			if ext.value == nil {

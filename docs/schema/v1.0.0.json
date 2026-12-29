@@ -402,14 +402,15 @@
           "x-epack-personal": true,
           "description": "One row per member, by email address, sorted. Written from the audit level.",
           "x-epack-label": "Member list",
-          "x-epack-summary": "Each person who holds a role, and whether they are external or an admin.",
+          "x-epack-summary": "Each person who holds a role, the roles they hold, and whether they are external or an admin.",
           "x-epack-topic": "identity_access",
           "x-epack-source": "https://cloud.google.com/identity/docs/reference/rest/v1/groups.memberships/searchTransitiveMemberships",
           "items": {
             "type": "object",
             "additionalProperties": false,
             "required": [
-              "principal"
+              "principal",
+              "roles"
             ],
             "properties": {
               "principal": {
@@ -443,6 +444,65 @@
                 "x-epack-kind": "status",
                 "x-epack-topic": "identity_access",
                 "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/roles/get"
+              },
+              "roles": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Each role the member holds in the readable projects, with where it is granted and the group it comes through, sorted by role. A role granted on a folder or the organization reaches every project under it. A role granted both directly and through a group has a row for each.",
+                "x-epack-label": "Roles",
+                "x-epack-summary": "Each role the member holds, where it is granted, and the group it comes through.",
+                "x-epack-method": "Lists each binding that names the member, or a group the member is in, in the IAM policies of the project, of each folder and the organization above it, and of the resources in it.",
+                "x-epack-topic": "identity_access",
+                "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "role",
+                    "granted_on",
+                    "conditional"
+                  ],
+                  "properties": {
+                    "role": {
+                      "type": "string",
+                      "description": "The role by its full name, such as roles/editor or organizations/123/roles/custom.",
+                      "x-epack-label": "Role",
+                      "x-epack-summary": "The role the member holds.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+                    },
+                    "granted_on": {
+                      "type": "string",
+                      "description": "The resource whose IAM policy grants the role: projects/<id>, folders/<number>, organizations/<number>, or for a resource in a project its full name, such as //storage.googleapis.com/<bucket>.",
+                      "x-epack-label": "Granted on",
+                      "x-epack-summary": "The project, folder, organization or resource the role is granted on.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+                    },
+                    "group": {
+                      "type": "string",
+                      "description": "The email address of the group the policy names, when the member holds the role through a group. For a nested group, it is the outer group the policy names. Left out when the policy names the member.",
+                      "x-epack-label": "Through group",
+                      "x-epack-summary": "The group the member holds the role through.",
+                      "x-epack-kind": "identifier",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+                    },
+                    "conditional": {
+                      "type": "boolean",
+                      "description": "Whether the binding has a condition, which limits the role, such as to a date or to some resources. The collector does not evaluate the condition.",
+                      "x-epack-label": "Conditional",
+                      "x-epack-summary": "Whether a condition limits the role.",
+                      "x-epack-on": "Conditional",
+                      "x-epack-off": "Always",
+                      "x-epack-kind": "status",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+                    }
+                  }
+                }
               }
             }
           }
@@ -3012,14 +3072,15 @@
                 "x-epack-personal": true,
                 "description": "One row per member, by email address, sorted. Written from the audit level.",
                 "x-epack-label": "Member list",
-                "x-epack-summary": "Each person who holds a role, and whether they are external or an admin.",
+                "x-epack-summary": "Each person who holds a role, the roles they hold, and whether they are external or an admin.",
                 "x-epack-topic": "identity_access",
                 "x-epack-source": "https://cloud.google.com/identity/docs/reference/rest/v1/groups.memberships/searchTransitiveMemberships",
                 "items": {
                   "type": "object",
                   "additionalProperties": false,
                   "required": [
-                    "principal"
+                    "principal",
+                    "roles"
                   ],
                   "properties": {
                     "principal": {
@@ -3053,6 +3114,65 @@
                       "x-epack-kind": "status",
                       "x-epack-topic": "identity_access",
                       "x-epack-source": "https://cloud.google.com/iam/docs/reference/rest/v1/roles/get"
+                    },
+                    "roles": {
+                      "type": "array",
+                      "minItems": 1,
+                      "description": "Each role the member holds in the project, with where it is granted and the group it comes through, sorted by role. A role granted on a folder or the organization reaches every project under it. A role granted both directly and through a group has a row for each.",
+                      "x-epack-label": "Roles",
+                      "x-epack-summary": "Each role the member holds, where it is granted, and the group it comes through.",
+                      "x-epack-method": "Lists each binding that names the member, or a group the member is in, in the IAM policies of the project, of each folder and the organization above it, and of the resources in it.",
+                      "x-epack-topic": "identity_access",
+                      "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "role",
+                          "granted_on",
+                          "conditional"
+                        ],
+                        "properties": {
+                          "role": {
+                            "type": "string",
+                            "description": "The role by its full name, such as roles/editor or organizations/123/roles/custom.",
+                            "x-epack-label": "Role",
+                            "x-epack-summary": "The role the member holds.",
+                            "x-epack-kind": "identifier",
+                            "x-epack-topic": "identity_access",
+                            "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+                          },
+                          "granted_on": {
+                            "type": "string",
+                            "description": "The resource whose IAM policy grants the role: projects/<id>, folders/<number>, organizations/<number>, or for a resource in a project its full name, such as //storage.googleapis.com/<bucket>.",
+                            "x-epack-label": "Granted on",
+                            "x-epack-summary": "The project, folder, organization or resource the role is granted on.",
+                            "x-epack-kind": "identifier",
+                            "x-epack-topic": "identity_access",
+                            "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+                          },
+                          "group": {
+                            "type": "string",
+                            "description": "The email address of the group the policy names, when the member holds the role through a group. For a nested group, it is the outer group the policy names. Left out when the policy names the member.",
+                            "x-epack-label": "Through group",
+                            "x-epack-summary": "The group the member holds the role through.",
+                            "x-epack-kind": "identifier",
+                            "x-epack-topic": "identity_access",
+                            "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+                          },
+                          "conditional": {
+                            "type": "boolean",
+                            "description": "Whether the binding has a condition, which limits the role, such as to a date or to some resources. The collector does not evaluate the condition.",
+                            "x-epack-label": "Conditional",
+                            "x-epack-summary": "Whether a condition limits the role.",
+                            "x-epack-on": "Conditional",
+                            "x-epack-off": "Always",
+                            "x-epack-kind": "status",
+                            "x-epack-topic": "identity_access",
+                            "x-epack-source": "https://cloud.google.com/resource-manager/reference/rest/v3/projects/getIamPolicy"
+                          }
+                        }
+                      }
                     }
                   }
                 }

@@ -19,8 +19,24 @@ type iamPolicy struct {
 // iamBinding grants role to members. A binding with a condition grants it
 // only while the condition holds, which the collector does not evaluate.
 type iamBinding struct {
-	Role    string   `json:"role"`
-	Members []string `json:"members"`
+	Role      string        `json:"role"`
+	Members   []string      `json:"members"`
+	Condition *iamCondition `json:"condition"`
+}
+
+// iamCondition limits a binding, such as to a date or a resource name.
+type iamCondition struct {
+	Expression string `json:"expression"`
+}
+
+func (b iamBinding) validate() error {
+	if b.Role == "" || len(b.Members) == 0 {
+		return errors.New("holds a binding with no role or no members")
+	}
+	if b.Condition != nil && b.Condition.Expression == "" {
+		return errors.New("holds a binding whose condition has no expression")
+	}
+	return nil
 }
 
 // auditConfig turns on Data Access audit logs for one service, or for
@@ -40,8 +56,8 @@ func (p *iamPolicy) Validate() error {
 		return errors.New("has no etag")
 	}
 	for _, b := range p.Bindings {
-		if b.Role == "" || len(b.Members) == 0 {
-			return errors.New("holds a binding with no role or no members")
+		if err := b.validate(); err != nil {
+			return err
 		}
 	}
 	for _, c := range p.AuditConfigs {
@@ -100,7 +116,7 @@ func (p *policies) hierarchy(ctx context.Context, project projectRead) ([]*iamPo
 	if project.ancestryErr != nil {
 		return nil, project.ancestryErr
 	}
-	names := append([]string{"projects/" + project.id}, project.ancestors...)
+	names := project.policyNames()
 	out := make([]*iamPolicy, 0, len(names))
 	for _, name := range names {
 		policy, err := p.get(ctx, name)

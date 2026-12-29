@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.3
+
+- Each member row, in total and for each project, now has `roles` at the `audit` level: every role the member holds, the project, folder, organization or resource it is granted on, the group it comes through, and whether it has a condition. The service account needs no new permissions.
+- An IAM binding whose condition has no expression is now an `invalid_response` gap.
+
 ## v0.2.2
 
 - The member rows, in total and for each project, are now written at the `audit` level, so that an access review can check who holds a role. They have each person's email address, and whether they are external or an admin. They were written only at `internal` before. The service account needs no new permissions.
