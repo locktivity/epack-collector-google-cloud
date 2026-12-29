@@ -398,9 +398,9 @@
         },
         "members": {
           "type": "array",
-          "x-epack-level": "internal",
+          "x-epack-level": "audit",
           "x-epack-personal": true,
-          "description": "One row per member, by email address, sorted. Written at the internal level only.",
+          "description": "One row per member, by email address, sorted. Written from the audit level.",
           "x-epack-label": "Member list",
           "x-epack-summary": "Each person who holds a role, and whether they are external or an admin.",
           "x-epack-topic": "identity_access",
@@ -3008,9 +3008,9 @@
               },
               "members": {
                 "type": "array",
-                "x-epack-level": "internal",
+                "x-epack-level": "audit",
                 "x-epack-personal": true,
-                "description": "One row per member, by email address, sorted. Written at the internal level only.",
+                "description": "One row per member, by email address, sorted. Written from the audit level.",
                 "x-epack-label": "Member list",
                 "x-epack-summary": "Each person who holds a role, and whether they are external or an admin.",
                 "x-epack-topic": "identity_access",

@@ -22,7 +22,7 @@ The job needs the `id-token: write` permission (see [configuration.md](configura
 
 ## With inventories
 
-The `audit` level adds project IDs, the count behind each percentage and flag, and a row for each bucket, firewall rule, Cloud SQL instance, service account, open finding, alert policy, role change and other resource:
+The `audit` level adds project IDs, the count behind each percentage and flag, and a row for each member, bucket, firewall rule, Cloud SQL instance, service account, open finding, alert policy, role change and other resource:
 
 ```yaml
 collectors:

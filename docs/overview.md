@@ -84,6 +84,8 @@ For each project, and in total across the readable projects, the collector count
 - A member is an admin when they hold, on the project or above it, Owner, Editor, or a role with a permission that changes IAM policies on a project, folder or the organization. A role granted on a single resource never makes an admin.
 - A role granted with a condition counts as held.
 
+At the `audit` level the collector adds the counts, and a row for each member with their email address and whether they are external or an admin. Google Cloud IAM identifies people by email address, so the rows have no names.
+
 ### Credentials
 
 The collector reads each project's enabled service accounts with their user-managed keys, and its API keys.
@@ -103,7 +105,7 @@ The collector reads each project's enabled service accounts with their user-mana
 - IAM condition expressions.
 - Cloud SQL users and passwords.
 
-People's email addresses are collected only at the `internal` level, in member rows and role change rows. Project IDs and numbers, the organization ID, folder IDs, and the names of buckets, firewall rules, policies, instances, service accounts and API keys are collected from the `audit` level.
+Members' email addresses are collected from the `audit` level, so that a reviewer can check who has access. The member a role change names, and the account that made the change, are collected only at the `internal` level. Project IDs and numbers, the organization ID, folder IDs, and the names of buckets, firewall rules, policies, instances, service accounts and API keys are collected from the `audit` level.
 
 ## Access posture
 

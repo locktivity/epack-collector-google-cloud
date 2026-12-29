@@ -6,12 +6,12 @@
   },
   "audit": {
     "question": "Where is the gap?",
-    "summary": "Adds the organization ID, project IDs and numbers, the folders above each project, the count behind each percentage and flag, and a row for each log sink, log bucket, bucket, perimeter, firewall rule, network firewall policy, Cloud SQL instance, service account, API key, role change, open finding, and alert policy.",
+    "summary": "Adds the organization ID, project IDs and numbers, the folders above each project, the count behind each percentage and flag, and a row for each member, in total and per project, with their email address and whether they are external or an admin, and for each log sink, log bucket, bucket, perimeter, firewall rule, network firewall policy, Cloud SQL instance, service account, API key, role change, open finding, and alert policy.",
     "access": ["logging.sinks.list"]
   },
   "internal": {
     "question": "Who or what specifically?",
-    "summary": "Adds a row for each member, in total and per project, with their email address and whether they are external or an admin, and on each role change the member it names and the account that made it.",
+    "summary": "Adds to each role change the member it names and the account that made it.",
     "access": []
   }
 }

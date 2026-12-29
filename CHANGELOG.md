@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.2.2
 
+- The member rows, in total and for each project, are now written at the `audit` level, so that an access review can check who holds a role. They have each person's email address, and whether they are external or an admin. They were written only at `internal` before. The service account needs no new permissions.
 - The collector is built on epack v0.14.3.
 
 ## v0.2.1

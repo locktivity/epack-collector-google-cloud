@@ -23,8 +23,8 @@ type AccessSummary struct {
 	Members                []Member `json:"members,omitzero"`
 }
 
-// Member is one person who holds a role. Rows are written at the internal
-// level only, since they name people by email address.
+// Member is one person who holds a role, by email address. Rows are written
+// from the audit level, so a reviewer can check who has access.
 type Member struct {
 	Principal string `json:"principal"`
 	External  *bool  `json:"external,omitempty"`
@@ -48,7 +48,7 @@ func external(person, domain string, domainErr error) judgment {
 // totals, or a project's access. domain is the organization's primary
 // domain, or domainErr says why it is not known.
 func accessSummary(level componentsdk.Level, gaps gapLog, base string, a *access, domain string, domainErr error) *AccessSummary {
-	audit, internal := level.AtLeast(componentsdk.LevelAudit), level.AtLeast(componentsdk.LevelInternal)
+	audit := level.AtLeast(componentsdk.LevelAudit)
 	at := func(field string) string { return base + "/" + field }
 	out := &AccessSummary{}
 	people := slices.Sorted(maps.Keys(a.members))
@@ -58,12 +58,9 @@ func accessSummary(level componentsdk.Level, gaps gapLog, base string, a *access
 			gaps.notCollected(a.membersErr, at(field), groupAdvice(a.membersErr)...)
 		}
 		if audit {
-			for _, field := range []string{"member_count", "external_member_count"} {
+			for _, field := range []string{"member_count", "external_member_count", "members"} {
 				gaps.notCollected(a.membersErr, at(field), groupAdvice(a.membersErr)...)
 			}
-		}
-		if internal {
-			gaps.notCollected(a.membersErr, at("members"), groupAdvice(a.membersErr)...)
 		}
 	} else {
 		out.MembersPresent = new(len(people) > 0)
@@ -104,7 +101,7 @@ func accessSummary(level componentsdk.Level, gaps gapLog, base string, a *access
 		}
 	}
 
-	if internal && a.membersErr == nil {
+	if audit && a.membersErr == nil {
 		out.Members = make([]Member, len(people))
 		for j, p := range people {
 			row := Member{Principal: p}
